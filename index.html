@@ -1053,6 +1053,10 @@
           <svg viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg>
           <span data-i18n="trending">Trending</span>
         </button>
+        <button class="bm-filter" id="nonstop-filter" onclick="toggleNonstop()" aria-pressed="false" style="display:none" data-i18n-attr="title:nonstopTitle">
+          <svg viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg>
+          <span>nonstop Abo</span>
+        </button>
         <span class="fbar-div" aria-hidden="true"></span>
         <div id="genre-chips"></div>
       </div>
@@ -1281,6 +1285,10 @@ const I18N = {
     streaming: 'Where to stream', stream: 'Stream', rentBuy: 'Rent or buy', noStream: c => `Not streaming in ${c} yet.`,
     cinemas: 'Cinemas', allCinemas: 'All cinemas', moreCinemas: n => n === 1 ? 'Show 1 more' : `Show ${n} more`,
     notInMine: 'Not showing in the cinemas you picked today or tomorrow.',
+    nonstopTitle: 'For nonstop Kinoabo members: hides new Disney, Pixar, Marvel and Lucasfilm releases and lists showtimes in participating cinemas only',
+    nonstopDisney: 'New Disney releases are not part of the nonstop Kinoabo.',
+    nonstopNone: 'No showing today or tomorrow in the nonstop cinemas we have times for.',
+    nonstopNote: c => `Also part of nonstop, but without times here: ${c}.`, nonstopLink: 'nonstop programme',
     cast: 'Cast', similar: 'Similar films', moreCredits: 'Streaming data, German trailers and showtimes:',
   },
   de: {
@@ -1326,6 +1334,10 @@ const I18N = {
     streaming: 'Im Streaming', stream: 'Streamen', rentBuy: 'Leihen oder kaufen', noStream: c => `In ${c} noch nicht im Streaming.`,
     cinemas: 'Kinos', allCinemas: 'Alle Kinos', moreCinemas: n => n === 1 ? '1 weiteres zeigen' : `${n} weitere zeigen`,
     notInMine: 'Läuft heute und morgen in keinem der gewählten Kinos.',
+    nonstopTitle: 'Für nonstop-Kinoabo-Mitglieder: blendet Neustarts von Disney, Pixar, Marvel und Lucasfilm aus und zeigt nur Spielzeiten in teilnehmenden Kinos',
+    nonstopDisney: 'Disney-Neustarts sind nicht im nonstop Kinoabo enthalten.',
+    nonstopNone: 'Heute und morgen keine Vorstellung in den nonstop-Kinos, deren Zeiten wir haben.',
+    nonstopNote: c => `Auch bei nonstop dabei, aber hier ohne Zeiten: ${c}.`, nonstopLink: 'nonstop-Programm',
     cast: 'Besetzung', similar: 'Ähnliche Filme', moreCredits: 'Streaming-Daten, deutsche Trailer und Spielzeiten:',
   },
 };
@@ -1718,6 +1730,28 @@ function updateBookmarkUI() {
 
 /* "Trending" filter — only films the community rates 22mm or more (≥70%) */
 let hypedFilter = false;
+
+/* "nonstop Abo" filter (Austria only): cinemas from nonstopkino.at/kinos, checked 30 Dec 2026.
+   New Disney, Pixar and Marvel Studios films aren't covered (nonstopkino.at/infos); fetch-data.mjs marks them `disney`. */
+const NONSTOP = new Set(['1005817', '1005832', '1006090', '1006091', '1006094', '1006359', '1006361', '1006453', '1006939', '1006940', '1009874']);   // Showtimes API ids: Actors Studio, Urania, Stadtkino, Admiral, Burg, CineCenter, Gartenbau, Haydn, Filmcasino, Filmhaus, Bellaria
+const NONSTOP_NO_TIMES = 'Votiv Kino, De France, Top Kino, Schikaneder, Metro Kinokulturhaus, Filmmuseum, Breitenseer Lichtspiele';   // members the Showtimes API doesn't list
+let nonstopF = localStorage.getItem('vcg_nonstop') === '1';
+const nonstopOn = () => nonstopF && panelCountry() === 'AT';
+function toggleNonstop() {
+  nonstopF = !nonstopF;
+  try { localStorage.setItem('vcg_nonstop', nonstopF ? '1' : '0'); } catch {}
+  applyNonstop();
+  if (page === 'releases') applyFilters();
+  if (filmOpen) renderTimes(filmOpen);
+}
+function applyNonstop() {
+  const b = document.getElementById('nonstop-filter');
+  if (!b) return;
+  b.style.display = panelCountry() === 'AT' ? '' : 'none';
+  b.classList.toggle('on', nonstopF);
+  b.setAttribute('aria-pressed', nonstopF);
+}
+
 const isHyped = id => { const rt = RATINGS[id]; return !!(rt && rt.count && pctFromStars(rt.avg) >= 70); };
 function toggleHypedFilter() {
   hypedFilter = !hypedFilter;
@@ -1791,6 +1825,7 @@ function applyRegion() {
     document.getElementById('reg-' + r)?.classList.toggle('on', regionF === r));
   const rl = document.getElementById('region-label');
   if (rl) rl.textContent = REGION_SETS[regionF].label;
+  applyNonstop();
 }
 
 /* ═══════════════════════════════════════════════
@@ -1941,7 +1976,7 @@ function syncGenreClamp() {
     if (sc) atEnd();
     return;
   }
-  const rects = [...wrap.querySelectorAll('.chip, .bm-filter')].map(el => el.getBoundingClientRect());
+  const rects = [...wrap.querySelectorAll('.chip, .bm-filter')].map(el => el.getBoundingClientRect()).filter(r => r.height);   // skips the hidden nonstop chip
   const rowTops = [];
   rects.map(r => r.top).sort((a, b) => a - b)
     .forEach(top => { if (!rowTops.length || top - rowTops[rowTops.length - 1] > 8) rowTops.push(top); });
@@ -1970,7 +2005,8 @@ function applyFilters() {
     const matchQ = !q || r.title.toLowerCase().includes(q) || (r.title_de||'').toLowerCase().includes(q) || (r.director||'').toLowerCase().includes(q);
     const matchG = genreF === 'all' || r.genre.includes(genreF);
     const matchH = !hypedFilter || isHyped(r.id);
-    return matchQ && matchG && matchH && r.date >= lo && r.date <= cap;
+    const matchN = !(r.disney && nonstopOn());
+    return matchQ && matchG && matchH && matchN && r.date >= lo && r.date <= cap;
   });
 
   const rc = document.getElementById('res-count');
@@ -2480,7 +2516,9 @@ function showtimesHTML(f, data) {
   const c = panelCountry(), n = ((data.counts || {})[c] || {})[f.id] || 0;
   const count = n ? `<p class="fd-text">${t('showings', n, t('countryName')[c])}</p>` : '';
   const credit = '<a href="https://showtimes-api.com/" target="_blank" rel="noopener">Showtimes API</a>';
-  const V = c === 'AT' && data.vienna;
+  const V = c === 'AT' && data.vienna, nonstop = nonstopOn();
+  const nonstopChip = `<button class="chip${nonstop ? ' on' : ''}" aria-pressed="${nonstop}" onclick="toggleNonstop()">nonstop Abo</button>`;
+  if (nonstop && f.disney) return fdSec(t('inCinemaNow'), `<p class="fd-text">${t('nonstopDisney')}</p><div class="fd-cinemas">${nonstopChip}</div>`);
   const byName = (a, b) => V.cinemas[a].name.localeCompare(V.cinemas[b].name, loc());
 
   // still to come, as one row per day and cinema
@@ -2495,15 +2533,17 @@ function showtimesHTML(f, data) {
     if (cids.length && !V.days[day].complete) partial = true;
     cids.forEach(cid => rows.push({ day, cid, shows: byCinema[cid] }));
   });
-  if (!rows.length) return count ? fdSec(t('inCinemaNow'), count, credit) : '';
+  const nonstopNote = nonstop ? `<p class="fd-note">${t('nonstopNote', NONSTOP_NO_TIMES)} <a href="https://nonstopkino.at/programm/" target="_blank" rel="noopener">${t('nonstopLink')}</a></p>` : '';
+  if (!rows.length) return count ? fdSec(t('inCinemaNow'), count + nonstopNote, credit) : '';
 
-  // the filter lists this film's cinemas plus the ones already picked
-  const picked = [...MY_CINEMAS].filter(cid => V.cinemas[cid]);
-  const mine = picked.length ? rows.filter(r => picked.includes(r.cid)) : rows;
-  const options = [...new Set([...rows.map(r => r.cid), ...picked])].sort(byName);
+  // the filter lists this film's cinemas plus the ones already picked; with nonstop on, only its members
+  const allowed = cid => !nonstop || NONSTOP.has(cid);
+  const picked = [...MY_CINEMAS].filter(cid => V.cinemas[cid] && allowed(cid));
+  const mine = rows.filter(r => allowed(r.cid) && (!picked.length || picked.includes(r.cid)));
+  const options = [...new Set([...rows.map(r => r.cid).filter(allowed), ...picked])].sort(byName);
   const chip = (cid, label, on) => `<button class="chip${on ? ' on' : ''}" aria-pressed="${on}" onclick="toggleCinema('${cid}')">${esc(label)}</button>`;
-  const button = `<button class="btn fd-filter" aria-expanded="${cinemaPick}" onclick="toggleCinemaPick()">${t('cinemas')}: ${picked.length || t('all')} ${cinemaPick ? '▴' : '▾'}</button>`;
-  const chips = cinemaPick ? `<div class="fd-cinemas">${chip('', t('allCinemas'), !picked.length)}${options.map(cid => chip(cid, V.cinemas[cid].name, picked.includes(cid))).join('')}</div>` : '';
+  const button = `<button class="btn fd-filter" aria-expanded="${cinemaPick}" onclick="toggleCinemaPick()">${t('cinemas')}: ${picked.length || (nonstop ? 'nonstop' : t('all'))} ${cinemaPick ? '▴' : '▾'}</button>`;
+  const chips = cinemaPick ? `<div class="fd-cinemas">${chip('', t('allCinemas'), !picked.length)}${f.disney ? '' : nonstopChip}${options.map(cid => chip(cid, V.cinemas[cid].name, picked.includes(cid))).join('')}</div>` : '';
 
   const shown = timesAll ? mine : mine.slice(0, TIMES_SHORT);
   let day = '';
@@ -2520,9 +2560,9 @@ function showtimesHTML(f, data) {
   const rest = mine.length - shown.length;
   return fdSec(t('inCinemaNow'),
     count + chips
-    + (mine.length ? list : `<p class="fd-text fd-day">${t('notInMine')}</p>`)
+    + (mine.length ? list : `<p class="fd-text fd-day">${t(picked.length ? 'notInMine' : 'nonstopNone')}</p>`)
     + (rest ? `<button class="btn fd-cinemas-more" onclick="showAllTimes()">${t('moreCinemas', rest)}</button>` : '')
-    + `<p class="fd-note">${partial ? t('showtimesPart') + ' ' : ''}${t('showtimesNote')} ${credit}</p>`, button);
+    + `<p class="fd-note">${partial ? t('showtimesPart') + ' ' : ''}${t('showtimesNote')} ${credit}</p>` + nonstopNote, button);
 }
 
 /* YouTube is only contacted after this click */

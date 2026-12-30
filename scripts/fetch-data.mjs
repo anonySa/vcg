@@ -37,6 +37,8 @@ const TMDB_BASE    = 'https://api.themoviedb.org/3';
 const MAX_PAGES    = 5;                       // top ~100 by popularity per region
 const REGION_CODES = ['DE', 'AT', 'CH', 'GB', 'US'];
 const EXCL_LANG    = new Set(['hi','te','ta','ml','kn','bn','mr','pa']); // South-Asian
+// New films by these studios aren't covered by the Austrian nonstop Kinoabo; 20th Century and Searchlight are
+const DISNEY       = /^(Walt Disney|Disney|Pixar|Marvel Studios|Lucasfilm)/;
 const ROOT         = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_PATH     = join(ROOT, 'data.json');
 const DETAILS_PATH = join(ROOT, 'details.json');
@@ -224,6 +226,7 @@ async function build() {
         certs,
         title:      d.title || '',
         ...(titleDe && titleDe !== d.title ? { title_de: titleDe } : {}),
+        ...((d.production_companies || []).some(c => DISNEY.test(c.name)) ? { disney: true } : {}),
         genre:      genres,
         director:   dir ? dir.name : '',
         runtime:    d.runtime ? String(d.runtime) : '',
