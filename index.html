@@ -491,7 +491,7 @@
     .cp-mm:empty { display: none; }
     .view-tiles .ci-rate, .my-cal .ci-rate { display: none; }   /* tile cards show the score on the poster */
     .view-list .cp-mm { display: none; }
-    .card.expanded .cp::after, .card.f-today .cp::after { box-shadow: inset 0 0 0 2px var(--acc); }
+    .card.f-today .cp::after { box-shadow: inset 0 0 0 2px var(--acc); }
     /* typographic fallback when TMDB has no poster */
     .cp-empty {
       width: 100%; height: 100%; padding: 14px;
@@ -511,7 +511,6 @@
     .ci-date { font-size: 12px; color: var(--muted); }
     .ci-date .dow::after { content: ', '; }   /* tiles: "Thu, Sep 17" on one line */
     .ci-date b { color: var(--acc); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; margin-left: 8px; }
-    .ci-dir  { font-size: 12px; color: var(--muted); }
     /* genres: an 8px colour swatch per genre as a visual reference, name stays neutral */
     .ci-tags { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 12px; color: var(--text2); }
     .gt { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
@@ -572,7 +571,7 @@
     .rt-num    { font-weight: 700; color: var(--text); }
     .rt-count  { color: var(--muted); }
 
-    /* interactive vote widget (expanded / detailed cards) */
+    /* interactive vote widget (film panel) */
     .rt-widget { display: flex; align-items: center; gap: .5rem; margin-top: .15rem; flex-wrap: wrap; }
     .rt-lbl {
       font-size: .6rem; font-weight: 700; color: var(--muted);
@@ -677,6 +676,17 @@
     .fd-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
     .fd-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 999px; background: var(--acc); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; transition: background .15s; }
     .fd-video:hover .fd-play { background: var(--acc-h); }
+    /* top of the panel: dates and facts left, the vote right */
+    .fd-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
+    .fd-facts { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .fd-top .rt-widget { margin-top: 0; }
+    .fd-head-btns { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .fd-head-btns .card-bm { position: static; width: 30px; height: 30px; border-radius: 999px; background: var(--glass2); }
+    /* cinema filter */
+    .fd-h .fd-filter { font: 600 11px/1 'Archivo', system-ui, sans-serif; letter-spacing: .04em; text-transform: none; }
+    .fd-cinemas { display: flex; flex-wrap: wrap; gap: 6px; margin: .7rem 0 .2rem; }
+    .fd-cinemas .chip { text-transform: none; letter-spacing: 0; padding: 8px 12px; }
+    .fd-more { width: 100%; margin-top: 12px; padding: 11px; }
     .fd-pills { display: flex; flex-wrap: wrap; gap: 6px; }
     .fd-pill { padding: 6px 11px; border-radius: 999px; font-size: 12px; color: var(--text2); background: var(--glass); box-shadow: inset 0 0 0 1px var(--ring); }
     .fd-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 12px; color: var(--muted); }
@@ -716,17 +726,6 @@
       text-align: center; color: var(--muted); font-size: .85rem;
     }
 
-    /* detail-only fields live in .ci-extra, which slides open smoothly
-       (max-height + opacity animate in both directions — no display pop) */
-    .ci-extra {
-      max-height: 0; opacity: 0; overflow: hidden;
-      transition: max-height .28s ease, opacity .2s ease;
-    }
-    .ci-extra-in {
-      display: flex; flex-direction: column; gap: .28rem; padding-top: .28rem;
-    }
-    .card.expanded .ci-extra { max-height: 400px; opacity: 1; }
-
     /* ── LIST VIEW ── one film per row, date column first so the schedule reads top-down */
     .view-list .m-grid { display: block; padding: 0 0 20px; }
     .view-list .card {
@@ -734,8 +733,7 @@
       grid-template-columns: 52px 44px minmax(0, 1fr) auto 24px;
       grid-template-areas:
         "date poster title rate bm"
-        "date poster tags  rate bm"
-        ".    .      extra extra extra";
+        "date poster tags  rate bm";
       padding: 10px 0; border-bottom: 1px solid var(--border);
     }
     .view-list .ci { display: contents; }
@@ -750,8 +748,7 @@
     .view-list .ci-date b { display: block; margin: 4px 0 0; font-size: 10px; }
     .view-list .ci-tags { grid-area: tags; align-self: start; }
     .view-list .ci-rate { grid-area: rate; margin: 2px 0 0; }
-    .view-list .ci-extra { grid-area: extra; }
-    .view-list .card.expanded .cp, .view-list .card.f-today .cp { outline: none; }
+    .view-list .card.f-today .cp { outline: none; }
     .view-list .card.f-today .ci-date { color: var(--acc); }
     .view-list .cp-empty { padding: 4px; font-size: 9px; }
 
@@ -900,8 +897,7 @@
         grid-template-columns: 48px 40px minmax(0, 1fr) auto 24px;
         grid-template-areas:
           "date poster title rate  bm"
-          "date poster tags  rate  bm"
-          ".    .      extra extra extra";
+          "date poster tags  rate  bm";
       }
       .view-list .ci-title { font-size: 15px; }
       .m-head { padding: .65rem .2rem; }
@@ -1136,7 +1132,7 @@
         <span class="exc-sheet-title" id="film-title"></span>
         <span class="fd-orig" id="film-orig"></span>
       </div>
-      <button class="exc-sheet-x" id="film-x" onclick="closeFilm()" aria-label="Close" data-i18n-attr="aria-label:close">✕</button>
+      <div class="fd-head-btns"><span id="film-bm"></span><button class="exc-sheet-x" id="film-x" onclick="closeFilm()" aria-label="Close" data-i18n-attr="aria-label:close">✕</button></div>
     </div>
     <div id="film-body"></div>
   </div>
@@ -1276,6 +1272,8 @@ const I18N = {
     showtimesIn: d => `Vienna, ${d}`, showtimesPart: 'Not every showing is listed here.', showtimesNote: 'Times can change; the cinema has the final word. OV = original version, OmU / OmeU = with German / English subtitles.',
     countryName: { DE: 'Germany', AT: 'Austria', CH: 'Switzerland', GB: 'the UK', US: 'the USA' },
     streaming: 'Where to stream', stream: 'Stream', rentBuy: 'Rent or buy', noStream: c => `Not streaming in ${c} yet.`,
+    cinemas: 'Cinemas', allCinemas: 'All cinemas', moreCinemas: n => n === 1 ? 'Show 1 more' : `Show ${n} more`,
+    notInMine: 'Not showing in the cinemas you picked today or tomorrow.',
     cast: 'Cast', similar: 'Similar films', moreCredits: 'Streaming data, German trailers and showtimes:',
   },
   de: {
@@ -1319,6 +1317,8 @@ const I18N = {
     showtimesIn: d => `Wien, ${d}`, showtimesPart: 'Hier sind nicht alle Vorstellungen gelistet.', showtimesNote: 'Zeiten können sich ändern, es gilt die Angabe des Kinos. OV = Originalversion, OmU / OmeU = mit deutschen / englischen Untertiteln.',
     countryName: { DE: 'Deutschland', AT: 'Österreich', CH: 'der Schweiz', GB: 'Großbritannien', US: 'den USA' },
     streaming: 'Im Streaming', stream: 'Streamen', rentBuy: 'Leihen oder kaufen', noStream: c => `In ${c} noch nicht im Streaming.`,
+    cinemas: 'Kinos', allCinemas: 'Alle Kinos', moreCinemas: n => n === 1 ? '1 weiteres zeigen' : `${n} weitere zeigen`,
+    notInMine: 'Läuft heute und morgen in keinem der gewählten Kinos.',
     cast: 'Besetzung', similar: 'Ähnliche Filme', moreCredits: 'Streaming-Daten, deutsche Trailer und Spielzeiten:',
   },
 };
@@ -1480,7 +1480,7 @@ function rateRowInnerHTML(id) {
     `<span class="rt-count">(${rt.count})</span>`;
 }
 
-/* Interactive excitement voter (expanded / detailed cards):
+/* Interactive excitement voter (film panel):
    ten film frames, clicking frame n votes n × 10%. */
 const filmsHTML = pct => Array.from({ length: 10 }, (_, i) => `<span class="exc-film${i < pct / 10 ? ' on' : ''}"></span>`).join('');
 function rateWidgetHTML(id) {
@@ -1557,7 +1557,7 @@ function openExcModal(id) {
 function closeExcModal() {
   const m = document.getElementById('exc-modal');
   m.classList.remove('open'); m.setAttribute('aria-hidden', 'true');
-  document.body.style.overflow = '';
+  document.body.style.overflow = filmOpen ? 'hidden' : '';   // the film panel may still be open underneath
   excModalId = null;
 }
 function paintExcModal() {
@@ -2084,6 +2084,10 @@ function genreHTML(list) {
   }).join('');
 }
 
+const bookmarkHTML = id => `<button class="card-bm${isBookmarked(id)?' on':''}" data-bm="${id}" onclick="toggleBookmark(event,'${id}')" aria-label="${t('bookmarkAria')}" title="${t('bookmark')}">
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12a1 1 0 0 1 1 1v18l-7-4-7 4V3a1 1 0 0 1 1-1z"/></svg>
+      </button>`;
+
 /* Poster tile. Tier S/A films get the `lg` class and a 2x2 slot in the grid. */
 function cardHTML(f, today, ym, countdown) {
   const isToday = f.date === today;
@@ -2091,33 +2095,16 @@ function cardHTML(f, today, ym, countdown) {
   const dow = d0.toLocaleDateString(loc(), { weekday:'short' });
   const dm  = d0.toLocaleDateString(loc(), { day:'numeric', month:'short' });
   const daysTo = countdown ? Math.round((d0 - new Date(today + 'T12:00:00')) / 864e5) : 0;
-  return `<article class="card${isToday?' f-today':''}" data-id="${f.id}" data-ym="${ym}" onclick="toggleCard(event,this)">
+  return `<article class="card${isToday?' f-today':''}" data-id="${f.id}" data-ym="${ym}" tabindex="0" onclick="cardClick(event,this)" onkeydown="if (event.key === 'Enter' && event.target === this) openFilm(this.dataset.id)">
     <div class="cp">${f.poster
       ? `<img loading="lazy" src="${TMDB_IMG}${esc(f.poster)}" alt="">`
       : `<div class="cp-empty">${esc(dispTitle(f))}</div>`}${ratingsEnabled() ? `<span class="cp-mm" data-mmrow="${f.id}">${posterMMHTML(f.id)}</span>` : ''}</div>
     <div class="ci">
-      <button class="card-bm${isBookmarked(f.id)?' on':''}" data-bm="${f.id}" onclick="toggleBookmark(event,'${f.id}')" aria-label="${t('bookmarkAria')}" title="${t('bookmark')}">
-        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12a1 1 0 0 1 1 1v18l-7-4-7 4V3a1 1 0 0 1 1-1z"/></svg>
-      </button>
+      ${bookmarkHTML(f.id)}
       <h3 class="ci-title"><span class="ci-t">${esc(dispTitle(f))}</span>${origTitle(f) ? `<span class="ci-otitle">${esc(origTitle(f))}</span>` : ''}</h3>
       <div class="ci-date"><span class="dow">${dow}</span><span class="dm">${dm}</span>${f.from ? `<i class="cc">${f.from}</i>` : ''}${isToday ? `<b>${t('today')}</b>` : daysTo > 0 ? `<b>${t('inDays', daysTo)}</b>` : ''}</div>
       <div class="ci-tags">${genreHTML(f.genre)}</div>
       ${ratingsEnabled() ? `<div class="ci-rate" data-rrow="${f.id}">${rateRowInnerHTML(f.id)}</div>` : ''}
-      <div class="ci-extra"><div class="ci-extra-in">
-        <div class="ci-flags">${flagsRowHTML(f)}</div>
-        ${f.director ? `<div class="ci-dir">${esc(f.director)}</div>` : ''}
-        <div class="ci-meta">
-          ${f.runtime ? `<span>${f.runtime} ${t('min')}</span>` : ''}
-          ${certHTML(f)}
-        </div>
-        ${ratingsEnabled() ? rateWidgetHTML(f.id) : ''}
-        <div class="ci-links">
-          <button class="ci-lbd" onclick="openFilm('${f.id}')">${t('details')}</button>
-          <a class="ci-lbd" href="https://letterboxd.com/search/${encodeURIComponent(f.title)}/" target="_blank" rel="noopener">Letterboxd</a>
-          <button class="ci-lbd" onclick="downloadICS('${f.id}')" aria-label="${t('addCal')}: Apple">${CAL_IC}Apple</button>
-          <a class="ci-lbd" href="${googleCalURL(f)}" target="_blank" rel="noopener" aria-label="${t('addCal')}: Google">${CAL_IC}Google</a>
-        </div>
-      </div></div>
     </div>
   </article>`;
 }
@@ -2322,13 +2309,9 @@ function renderMy() {
       </section>` : '');
 }
 
-/* ═══════════════════════════════════════════════
-   CARD TOGGLE
-═══════════════════════════════════════════════ */
-function toggleCard(e, card) {
-  // Don't toggle when clicking links, the excitement voter, or the bookmark
-  if (e.target.closest('a, .rt-widget, .card-bm, .ci-links')) return;
-  card.classList.toggle('expanded');
+/* A click anywhere on a card opens the film, except on the bookmark */
+function cardClick(e, card) {
+  if (!e.target.closest('.card-bm')) openFilm(card.dataset.id);
 }
 
 /* ═══════════════════════════════════════════════
@@ -2348,16 +2331,18 @@ function loadFilmData() {
 const panelCountry = () => regionF === 'dach' ? countryF : REGION_SETS[regionF].codes[0];
 
 async function openFilm(id) {
-  const f = savedFilm(id);
+  const f = currentReleases().find(r => r.id === id) || myFilms().find(r => r.id === id) || savedFilm(id);   // the first two carry .date
   if (!f) return;
   const m = document.getElementById('film-modal'), body = document.getElementById('film-body');
   const date = regionPrimaryDate(f);
   filmOpen = id;
   filmFrom = document.activeElement;
+  timesAll = false; cinemaPick = false;
   document.getElementById('film-title').textContent = dispTitle(f);
   document.getElementById('film-orig').textContent = origTitle(f);
   document.getElementById('film-kicker').textContent = date ? t('inCinemas', new Date(date + 'T12:00:00').toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' })) : t('noDate');
-  body.innerHTML = `<p class="fd-text">${t('loading')}</p>`;
+  document.getElementById('film-bm').innerHTML = bookmarkHTML(id);
+  body.innerHTML = factsHTML(f) + `<p class="fd-text fd-sec">${t('loading')}</p>`;
   m.classList.add('open'); m.setAttribute('aria-hidden', 'false');
   m.querySelector('.fd-sheet').scrollTop = 0;
   document.body.style.overflow = 'hidden';
@@ -2366,8 +2351,8 @@ async function openFilm(id) {
   try {
     const [details, cinemas] = await loadFilmData();
     html = filmHTML(f, (details.films || {})[id] || {}, cinemas);
-  } catch (e) { console.warn('film details unavailable', e); html = `<p class="fd-text">${t('detailsError')}</p>`; }
-  if (filmOpen === id) body.innerHTML = html;
+  } catch (e) { console.warn('film details unavailable', e); html = `<p class="fd-text fd-sec">${t('detailsError')}</p>` + linksHTML(f); }
+  if (filmOpen === id) body.innerHTML = factsHTML(f) + html;
 }
 function closeFilm() {
   if (!filmOpen) return;
@@ -2378,6 +2363,24 @@ function closeFilm() {
   filmOpen = null;
   if (filmFrom && filmFrom.isConnected) filmFrom.focus({ preventScroll: true });
 }
+/* Dates per country, runtime, age rating, director, genres and the vote */
+function factsHTML(f) {
+  return `<div class="fd-top">
+    <div class="fd-facts">
+      <div class="ci-flags">${flagsRowHTML(f)}</div>
+      <div class="ci-meta">${f.runtime ? `<span>${f.runtime} ${t('min')}</span>` : ''}${certHTML(f)}${f.director ? `<span>${esc(f.director)}</span>` : ''}</div>
+      <div class="ci-tags">${genreHTML(f.genre)}</div>
+    </div>
+    ${ratingsEnabled() ? rateWidgetHTML(f.id) : ''}
+  </div>`;
+}
+function linksHTML(f) {
+  return `<div class="ci-links fd-sec">
+    <a class="ci-lbd" href="https://letterboxd.com/search/${encodeURIComponent(f.title)}/" target="_blank" rel="noopener">Letterboxd</a>
+    ${f.date ? `<button class="ci-lbd" onclick="downloadICS('${f.id}')" aria-label="${t('addCal')}: Apple">${CAL_IC}Apple</button>
+    <a class="ci-lbd" href="${googleCalURL(f)}" target="_blank" rel="noopener" aria-label="${t('addCal')}: Google">${CAL_IC}Google</a>` : ''}
+  </div>`;
+}
 const fdSec = (title, inner, extra = '') => `<section class="fd-sec"><h4 class="fd-h"><span>${title}</span>${extra}</h4>${inner}</section>`;
 const safeURL = u => /^https?:\/\//.test(u || '') ? escA(esc(u)) : '';
 
@@ -2386,13 +2389,12 @@ function filmHTML(f, d, cinemas) {
   const text = (de && d.text_de) || d.text || d.text_de;
   const trailer = (de && d.trailer_de) || d.trailer || d.trailer_de;
   let h = `<section class="fd-sec"><p class="fd-text">${text ? esc(text) : t('noText')}</p></section>`;
+  h += `<div id="film-times">${showtimesHTML(f, cinemas)}</div>`;
 
   if (trailer) h += fdSec(t('trailer'),
     `<button class="fd-video" data-yt="${esc(trailer.yt)}" onclick="playTrailer(this)"${f.backdrop ? ` style="background-image:url('${TMDB_IMG.replace('w342', 'w780')}${esc(f.backdrop)}')"` : ''}><span class="fd-play">▶ ${t('playTrailer')}</span></button>
      <p class="fd-note">${t('trailerNote')}</p>`,
     safeURL(trailer.kc) ? `<a href="${safeURL(trailer.kc)}" target="_blank" rel="noopener">KinoCheck</a>` : '');
-
-  h += showtimesHTML(f, cinemas, c, cName);
 
   const w = (d.watch || {})[c];
   const pills = list => `<div class="fd-pills">${list.map(x => `<span class="fd-pill">${esc(x)}</span>`).join('')}</div>`;
@@ -2405,40 +2407,80 @@ function filmHTML(f, d, cinemas) {
 
   if (d.similar) h += fdSec(t('similar'), `<div class="fd-similar">${d.similar.map(s =>
     `<a href="https://www.themoviedb.org/movie/${+s.id}" target="_blank" rel="noopener"><img loading="lazy" src="${TMDB_IMG.replace('w342', 'w185')}${esc(s.poster)}" alt="">${esc(s.title)}${s.year ? ` (${esc(s.year)})` : ''}</a>`).join('')}</div>`);
-  return h;
+  return h + linksHTML(f);
 }
 
+/* Cinemas the visitor picked in the panel's filter; remembered for every film. Empty = all. */
+let MY_CINEMAS = new Set();
+try { MY_CINEMAS = new Set(JSON.parse(localStorage.getItem('vcg_cinemas') || '[]')); } catch {}
+let timesAll = false, cinemaPick = false;   // all rows shown · filter chips open
+const TIMES_SHORT = 4;                      // cinemas listed before "show more"
+
+async function renderTimes(id) {
+  const f = savedFilm(id), [, cinemas] = await loadFilmData();
+  if (!f || filmOpen !== id) return;
+  const box = document.getElementById('film-times'), pressed = document.activeElement?.getAttribute?.('onclick');
+  box.innerHTML = showtimesHTML(f, cinemas);
+  if (pressed) [...box.querySelectorAll('button')].find(b => b.getAttribute('onclick') === pressed)?.focus({ preventScroll: true });   // keyboard stays put
+}
+function toggleCinema(cid) {
+  if (!cid) MY_CINEMAS.clear();
+  else if (!MY_CINEMAS.delete(cid)) MY_CINEMAS.add(cid);
+  try { localStorage.setItem('vcg_cinemas', JSON.stringify([...MY_CINEMAS])); } catch {}
+  renderTimes(filmOpen);
+}
+function toggleCinemaPick() { cinemaPick = !cinemaPick; renderTimes(filmOpen); }
+function showAllTimes()     { timesAll = true; renderTimes(filmOpen); }
+
 /* Number of showings in the visitor's country; for Austria also Vienna's times, today and tomorrow */
-function showtimesHTML(f, data, c, cName) {
+function showtimesHTML(f, data) {
   if (!data || Date.now() - Date.parse(data.generated_at) > 2 * 864e5) return '';   // an old file says nothing about now
-  const n = ((data.counts || {})[c] || {})[f.id] || 0;
-  let h = n ? `<p class="fd-text">${t('showings', n, cName)}</p>` : '';
-  if (c === 'AT' && data.vienna) {
-    let partial = false, any = false;
-    Object.keys(data.vienna.days).sort().forEach(day => {
-      const { complete, shows } = data.vienna.days[day];
-      const byCinema = {};
-      shows.filter(s => s[0] === f.id && Date.parse(s[2]) > Date.now())
-        .sort((a, b) => a[2].localeCompare(b[2]))
-        .forEach(s => (byCinema[s[1]] = byCinema[s[1]] || []).push(s));
-      const rows = Object.keys(byCinema).map(cid => ({ cinema: data.vienna.cinemas[cid], shows: byCinema[cid] }))
-        .filter(r => r.cinema).sort((a, b) => a.cinema.name.localeCompare(b.cinema.name, loc()));
-      if (!rows.length) return;
-      any = true;
-      if (!complete) partial = true;
-      h += `<p class="fd-day">${t('showtimesIn', new Date(day + 'T12:00:00').toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' }))}</p>` +
-        rows.map(({ cinema, shows }) => {
-          const link = safeURL(cinema.link);
-          return `<div class="fd-cinema">${link ? `<a href="${link}" target="_blank" rel="noopener">${esc(cinema.name)}</a>` : `<span>${esc(cinema.name)}</span>`}
-            <div class="fd-pills">${shows.map(([, , at, tag, url]) => {
-              const inner = esc(at.slice(11, 16)) + (tag ? `<i>${esc(tag)}</i>` : ''), u = safeURL(url);   // the time as the cinema prints it
-              return u ? `<a class="fd-pill fd-time" href="${u}" target="_blank" rel="noopener">${inner}</a>` : `<span class="fd-pill fd-time">${inner}</span>`;
-            }).join('')}</div></div>`;
-        }).join('');
-    });
-    if (any) h += `<p class="fd-note">${partial ? t('showtimesPart') + ' ' : ''}${t('showtimesNote')}</p>`;
-  }
-  return h ? fdSec(t('inCinemaNow'), h, '<a href="https://showtimes-api.com/" target="_blank" rel="noopener">Showtimes API</a>') : '';
+  const c = panelCountry(), n = ((data.counts || {})[c] || {})[f.id] || 0;
+  const count = n ? `<p class="fd-text">${t('showings', n, t('countryName')[c])}</p>` : '';
+  const credit = '<a href="https://showtimes-api.com/" target="_blank" rel="noopener">Showtimes API</a>';
+  const V = c === 'AT' && data.vienna;
+  const byName = (a, b) => V.cinemas[a].name.localeCompare(V.cinemas[b].name, loc());
+
+  // still to come, as one row per day and cinema
+  const rows = [];
+  let partial = false;
+  if (V) Object.keys(V.days).sort().forEach(day => {
+    const byCinema = {};
+    V.days[day].shows.filter(s => s[0] === f.id && V.cinemas[s[1]] && Date.parse(s[2]) > Date.now())
+      .sort((a, b) => a[2].localeCompare(b[2]))
+      .forEach(s => (byCinema[s[1]] = byCinema[s[1]] || []).push(s));
+    const cids = Object.keys(byCinema).sort(byName);
+    if (cids.length && !V.days[day].complete) partial = true;
+    cids.forEach(cid => rows.push({ day, cid, shows: byCinema[cid] }));
+  });
+  if (!rows.length) return count ? fdSec(t('inCinemaNow'), count, credit) : '';
+
+  // the filter lists this film's cinemas plus the ones already picked
+  const picked = [...MY_CINEMAS].filter(cid => V.cinemas[cid]);
+  const mine = picked.length ? rows.filter(r => picked.includes(r.cid)) : rows;
+  const options = [...new Set([...rows.map(r => r.cid), ...picked])].sort(byName);
+  const chip = (cid, label, on) => `<button class="chip${on ? ' on' : ''}" aria-pressed="${on}" onclick="toggleCinema('${cid}')">${esc(label)}</button>`;
+  const button = `<button class="btn fd-filter" aria-expanded="${cinemaPick}" onclick="toggleCinemaPick()">${t('cinemas')}: ${picked.length || t('all')} ${cinemaPick ? '▴' : '▾'}</button>`;
+  const chips = cinemaPick ? `<div class="fd-cinemas">${chip('', t('allCinemas'), !picked.length)}${options.map(cid => chip(cid, V.cinemas[cid].name, picked.includes(cid))).join('')}</div>` : '';
+
+  const shown = timesAll ? mine : mine.slice(0, TIMES_SHORT);
+  let day = '';
+  const list = shown.map(r => {
+    const cinema = V.cinemas[r.cid], link = safeURL(cinema.link);
+    const head = r.day === day ? '' : `<p class="fd-day">${t('showtimesIn', new Date(r.day + 'T12:00:00').toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' }))}</p>`;
+    day = r.day;
+    return head + `<div class="fd-cinema">${link ? `<a href="${link}" target="_blank" rel="noopener">${esc(cinema.name)}</a>` : `<span>${esc(cinema.name)}</span>`}
+      <div class="fd-pills">${r.shows.map(([, , at, tag, url]) => {
+        const inner = esc(at.slice(11, 16)) + (tag ? `<i>${esc(tag)}</i>` : ''), u = safeURL(url);   // the time as the cinema prints it
+        return u ? `<a class="fd-pill fd-time" href="${u}" target="_blank" rel="noopener">${inner}</a>` : `<span class="fd-pill fd-time">${inner}</span>`;
+      }).join('')}</div></div>`;
+  }).join('');
+  const rest = mine.length - shown.length;
+  return fdSec(t('inCinemaNow'),
+    count + chips
+    + (mine.length ? list : `<p class="fd-text fd-day">${t('notInMine')}</p>`)
+    + (rest ? `<button class="btn fd-more" onclick="showAllTimes()">${t('moreCinemas', rest)}</button>` : '')
+    + `<p class="fd-note">${partial ? t('showtimesPart') + ' ' : ''}${t('showtimesNote')} ${credit}</p>`, button);
 }
 
 /* YouTube is only contacted after this click */
@@ -2569,7 +2611,7 @@ async function init() {
   document.addEventListener('click', e => {
     if (!e.target.closest('.hdr-menu')) closeMenus();
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFilm(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') excModalId ? closeExcModal() : closeFilm(); });
   window.addEventListener('hashchange', () => { closeFilm(); route(); });
   route();
 }

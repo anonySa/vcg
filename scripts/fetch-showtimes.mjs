@@ -39,11 +39,13 @@ async function get(path, params) {
 
 const dayIn = (tz, plus) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(Date.now() + plus * 864e5));
 const webLink = u => /^https?:\/\//.test(u || '') ? u : '';
-/* "cineplexx_at" + "Donau Zentrum" → "Cineplexx Donau Zentrum" */
+/* "cineplexx_at" + "Millennium City" → "Cineplexx Millennium City". Only for real brands (the API also
+   lists ticketing systems as chains) and only where the name alone is just a place. */
+const BRANDS = { cineplexx: 'Cineplexx', hollywood_megaplex: 'Hollywood Megaplex' };
 function cinemaName(c) {
-  const chain = (c.chain || '').replace(/_[a-z]{2}$/, '').replace(/_/g, ' ');
-  if (!chain || c.name.toLowerCase().includes(chain.toLowerCase())) return c.name;
-  return chain.replace(/\b\w/g, m => m.toUpperCase()) + ' ' + c.name;
+  const brand = BRANDS[(c.chain || '').replace(/_[a-z]{2}$/, '')];
+  if (!brand || c.name.toLowerCase().includes(brand.toLowerCase()) || /kino|cinema|ceenema|studio|artis/i.test(c.name)) return c.name;
+  return brand + ' ' + c.name;
 }
 /* Original version tags as Austrian cinemas use them; '' when dubbed, German or unknown */
 function versionTag(show, original) {
