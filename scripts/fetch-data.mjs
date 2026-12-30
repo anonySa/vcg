@@ -59,7 +59,7 @@ async function tmdbGet(path, params) {
 
 function windowDates() {
   const now   = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), 1);
+  const start = new Date(now); start.setDate(start.getDate() - 21);   // site shows the last 14 days, plus a week of slack
   const end   = new Date(now); end.setDate(end.getDate() + 182);
   const iso = d => d.toISOString().slice(0, 10);
   return { start: iso(start), end: iso(end) };

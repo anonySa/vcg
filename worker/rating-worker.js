@@ -11,7 +11,7 @@
  *   GET  /ratings        → { "tmdb123": { "avg": 3.5, "count": 12 }, … }
  *   POST /vote           body { "id": "tmdb123", "stars": 3.5 }
  *                        → { "id", "avg", "count", "yours" }
- *   POST /list           body { id?, key?, region, lang, ids: [...], films: [{ id, date, title, director, runtime }] }
+ *   POST /list           body { id?, key?, region, country, lang, ids: [...], films: [{ id, date, title, director, runtime }] }
  *                        → { "id", "key" }   (no id → creates a new list)
  *   GET  /cal/<id>.ics   → the list as an iCalendar feed (calendar apps poll this)
  *
@@ -81,7 +81,8 @@ async function buildFeed(list) {
     if (r.ok) for (const f of (await r.json()).releases || []) fresh[f.id] = f;
   } catch {}
   const tx = CAL_TEXT[list.lang] || CAL_TEXT.en;
-  const codes = REGION_CODES[list.region] || REGION_CODES.us;
+  const all   = REGION_CODES[list.region] || REGION_CODES.us;
+  const codes = all.includes(list.country) ? [list.country, ...all] : all;   // DACH: the visitor's country first
   const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
   const lines = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//31mm//Calendar sync//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
@@ -89,7 +90,7 @@ async function buildFeed(list) {
   ];
   for (const saved of list.films || []) {
     const f = fresh[saved.id];
-    const date  = f ? codes.map(c => f.dates && f.dates[c]).find(Boolean) : saved.date;
+    const date  = (f && codes.map(c => f.dates && f.dates[c]).find(Boolean)) || saved.date;   // no date in this region: the one the site shows
     if (!date) continue;
     const title = f ? (list.lang === 'de' && f.title_de ? f.title_de : f.title) : saved.title;
     const dir   = f ? f.director : saved.director;
@@ -173,6 +174,7 @@ export default {
       const record = {
         keyHash: await sha256hex(key),
         region:  REGION_CODES[body.region] ? body.region : 'us',
+        country: REGION_CODES.dach.includes(body.country) ? body.country : 'DE',
         lang:    body.lang === 'de' ? 'de' : 'en',
         films:   ids.map(x => sent[x] || old[x]).filter(Boolean),   // keep the stored copy of films the site no longer lists
         updated: Date.now(),

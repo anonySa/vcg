@@ -186,7 +186,6 @@
     }
     .result-count strong { color: var(--acc); font-weight: 600; }
     .nav-info { display: flex; align-items: center; gap: .4rem; }
-    .nav-info .result-count::before { content: '· '; color: var(--muted); }
 
     /* settings dropdown (region + view) */
     .hdr-menu { position: relative; flex-shrink: 0; }
@@ -534,11 +533,13 @@
     .flag-grp { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
     .flag-grp b { font-weight: 600; color: var(--text); margin-left: 3px; }
     /* country codes as tiny tags; a missing date gets dashed tags and an italic "date tbc" */
-    .flag-grp .cc {
+    .flag-grp .cc, .ci-date .cc {
       font-style: normal; font-size: 9px; font-weight: 700; letter-spacing: .04em; line-height: 1;
       padding: 3px 4px; border-radius: 4px;
       background: var(--glass); box-shadow: inset 0 0 0 1px var(--ring); color: var(--text2);
     }
+    .ci-date .cc { align-self: flex-start; margin-left: 5px; }   /* saved film without a date in this region */
+    .view-list .ci-date .cc { margin: 4px 0 0; }
     .flag-grp.flag-miss .cc { background: none; box-shadow: none; border: 1px dashed var(--border2); color: var(--muted); padding: 2px 3px; }
     .flag-grp.flag-miss em { color: var(--muted); font-style: italic; margin-left: 3px; }
     .ci-lbd {
@@ -841,7 +842,7 @@
         background: var(--nav); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
         box-shadow: inset 0 0 0 1px var(--ring);
       }
-      .view-nav button { font-size: 11px; padding: 10px 14px; }
+      .view-nav button { font-size: 11px; padding: 10px 14px; white-space: nowrap; }
       .page-seg { display: none; }
       .view-seg .seg-ic + span { display: none; }   /* List / Classic: icons only on phones */
       .page-my #app { padding-top: 72px; }
@@ -958,6 +959,14 @@
                 <button id="reg-dach" onclick="setRegion('dach')">DACH</button>
                 <button id="reg-gb"   onclick="setRegion('gb')">UK</button>
                 <button id="reg-us"   onclick="setRegion('us')">USA</button>
+              </div>
+            </div>
+            <div class="sp-group" id="country-group">
+              <span class="sp-label" data-i18n="country">Release dates for</span>
+              <div class="seg">
+                <button id="ctry-DE" onclick="setCountry('DE')">DE</button>
+                <button id="ctry-AT" onclick="setCountry('AT')">AT</button>
+                <button id="ctry-CH" onclick="setCountry('CH')">CH</button>
               </div>
             </div>
           </div>
@@ -1161,13 +1170,20 @@ function detectRegion() {
 }
 const savedRegion = localStorage.getItem('vcg_region');
 let regionF   = ['dach','gb','us'].includes(savedRegion) ? savedRegion : detectRegion();
+/* Within DACH, the country whose release date counts first (preset from the timezone) */
+function detectCountry() {
+  try { return { 'Europe/Vienna': 'AT', 'Europe/Zurich': 'CH' }[Intl.DateTimeFormat().resolvedOptions().timeZone] || 'DE'; }
+  catch { return 'DE'; }
+}
+const savedCountry = localStorage.getItem('vcg_country');
+let countryF = ['DE','AT','CH'].includes(savedCountry) ? savedCountry : detectCountry();
 
 /* ═══════════════════════════════════════════════
    LANGUAGE — German for the DACH region, English otherwise
 ═══════════════════════════════════════════════ */
 const I18N = {
   en: {
-    light: 'Light', dark: 'Dark', language: 'Language', region: 'Release region', view: 'View', tiles: 'Tiles',
+    light: 'Light', dark: 'Dark', language: 'Language', region: 'Release region', country: 'Release dates for', view: 'View', tiles: 'Tiles',
     list: 'List', releases: 'Releases', myCalendar: 'My calendar', upcoming: 'Upcoming',
     inDays: n => n === 1 ? 'tomorrow' : `in ${n} days`, myCount: n => n === 1 ? '1 film' : `${n} films`,
     myEmptyTitle: 'Nothing on your calendar yet', myEmptyText: 'Tap the bookmark on any film to add it. Your films show up here and can sync to your own calendar.', browseReleases: 'Browse releases',
@@ -1203,7 +1219,7 @@ const I18N = {
     notFussed: 'Not fussed', cantWait: "Can't wait", saveRating: 'Save my rating',
   },
   de: {
-    light: 'Hell', dark: 'Dunkel', language: 'Sprache', region: 'Kinostart-Region', view: 'Ansicht', tiles: 'Kacheln',
+    light: 'Hell', dark: 'Dunkel', language: 'Sprache', region: 'Kinostart-Region', country: 'Starttermine für', view: 'Ansicht', tiles: 'Kacheln',
     list: 'Liste', releases: 'Kinostarts', myCalendar: 'Mein Kalender', upcoming: 'Demnächst',
     inDays: n => n === 1 ? 'morgen' : `in ${n} Tagen`, myCount: n => n === 1 ? '1 Film' : `${n} Filme`,
     myEmptyTitle: 'Noch nichts in deinem Kalender', myEmptyText: 'Tippe bei einem Film auf das Lesezeichen, um ihn hinzuzufügen. Deine Filme erscheinen hier und lassen sich mit deinem eigenen Kalender synchronisieren.', browseReleases: 'Kinostarts ansehen',
@@ -1276,7 +1292,9 @@ const dispTitle = f => lang() === 'de' && f.title_de ? f.title_de : f.title;
 const origTitle = f => lang() === 'de' && f.title_de ? f.title : '';
 
 const JS_KEY = '__just_started__';   // pseudo-month key for past 14 days
-function todayISO() { return new Date().toISOString().slice(0,10); }
+/* YYYY-MM-DD in the visitor's timezone (toISOString would give the UTC day) */
+function isoDay(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function todayISO() { return isoDay(new Date()); }
 function groupKeyFor(dateStr, today) {
   return dateStr < (today || todayISO()) ? JS_KEY : dateStr.slice(0,7);
 }
@@ -1286,10 +1304,11 @@ function filmDates(f) {
   if (f.dates) return f.dates;
   return { DE: f.date || null, AT: f.at_date || null, CH: null, GB: null, US: null };
 }
-/* Primary date for the active region (first available in the set's order) */
+/* Primary date for the active region: in DACH the chosen country first, then its neighbours */
 function regionPrimaryDate(f) {
   const d = filmDates(f);
-  for (const c of REGION_SETS[regionF].codes) if (d[c]) return d[c];
+  const codes = REGION_SETS[regionF].codes;
+  for (const c of regionF === 'dach' ? [countryF, ...codes] : codes) if (d[c]) return d[c];
   return null;
 }
 /* Releases adjusted to the active region: .date = that region's primary date */
@@ -1344,7 +1363,7 @@ function timeAgo(ts) {
   if (sec < 60)    return t('justNow');
   if (sec < 3600)  return t('minAgo', Math.floor(sec / 60));
   if (sec < 86400) return t('hAgo', Math.floor(sec / 3600));
-  return new Date(ts).toISOString().slice(0,10);
+  return isoDay(new Date(ts));
 }
 
 /* ═══════════════════════════════════════════════
@@ -1458,7 +1477,7 @@ function excWidgetClick(e, widget) {
 
 /* ── Excitement rating modal (mobile) ── */
 let excModalId = null, excModalPct = 50;
-function movieTitle(id) { const f = DB.releases.find(r => r.id === id); return f ? dispTitle(f) : ''; }
+function movieTitle(id) { const f = savedFilm(id); return f ? dispTitle(f) : ''; }
 function openExcModal(id) {
   excModalId  = id;
   excModalPct = MY_VOTES[id] ? pctFromStars(MY_VOTES[id]) : 50;
@@ -1527,12 +1546,33 @@ function syncRatingUI(id) {
 let BOOKMARKS = new Set();
 try { BOOKMARKS = new Set(JSON.parse(localStorage.getItem('vcg_bookmarks') || '[]')); } catch {}
 
+/* A copy of each saved film, so it stays on My calendar after it leaves the daily snapshot */
+let SAVED_FILMS = {};
+try { SAVED_FILMS = JSON.parse(localStorage.getItem('vcg_films') || '{}'); } catch {}
+function storeSavedFilms() {
+  const next = {};
+  BOOKMARKS.forEach(id => { const f = savedFilm(id); if (f) next[id] = f; });
+  SAVED_FILMS = next;
+  try { localStorage.setItem('vcg_films', JSON.stringify(SAVED_FILMS)); } catch {}
+}
+const savedFilm = id => DB.releases.find(r => r.id === id) || SAVED_FILMS[id];
+/* Saved films with a date: the region's own, else the first other country's (marked in .from) */
+function myFilms() {
+  return [...BOOKMARKS].map(savedFilm).filter(Boolean).map(f => {
+    const date = regionPrimaryDate(f);
+    if (date) return { ...f, date };
+    const d = filmDates(f), from = REGION_CODES.find(c => d[c]);
+    return from ? { ...f, date: d[from], from } : null;
+  }).filter(Boolean);
+}
+
 const isBookmarked = id => BOOKMARKS.has(id);
 
 function toggleBookmark(e, id) {
   e.stopPropagation();
   if (BOOKMARKS.has(id)) BOOKMARKS.delete(id); else BOOKMARKS.add(id);
   try { localStorage.setItem('vcg_bookmarks', JSON.stringify([...BOOKMARKS])); } catch {}
+  storeSavedFilms();
   document.querySelectorAll(`.card-bm[data-bm="${CSS.escape(id)}"]`)
     .forEach(b => b.classList.toggle('on', BOOKMARKS.has(id)));
   updateBookmarkUI();
@@ -1547,11 +1587,8 @@ let SYNC = null;
 try { SYNC = JSON.parse(localStorage.getItem('vcg_sync') || 'null'); } catch {}
 let syncTimer = null;
 function syncPayload() {
-  const films = [...BOOKMARKS].map(id => DB.releases.find(r => r.id === id)).filter(Boolean).map(f => {
-    const date = regionPrimaryDate(f);
-    return date ? { id: f.id, date, title: dispTitle(f), director: f.director || '', runtime: f.runtime || '' } : null;
-  }).filter(Boolean);
-  return { region: regionF, lang: lang(), ids: [...BOOKMARKS], films };
+  const films = myFilms().map(f => ({ id: f.id, date: f.date, title: dispTitle(f), director: f.director || '', runtime: f.runtime || '' }));
+  return { region: regionF, country: countryF, lang: lang(), ids: [...BOOKMARKS], films };
 }
 async function pushSync() {
   const payload = syncPayload();
@@ -1583,7 +1620,7 @@ function syncLinksHTML(s) {
 async function openSync() {
   const m = document.getElementById('sync-modal');
   const links = document.getElementById('sync-links');
-  document.getElementById('sync-count').textContent = t('syncCount', BOOKMARKS.size);
+  document.getElementById('sync-count').textContent = t('syncCount', myFilms().length);
   links.innerHTML = `<span class="sync-msg">${t('loading')}</span>`;
   m.classList.add('open'); m.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
@@ -1601,7 +1638,8 @@ async function copySyncLink(btn, url) {
 }
 
 function updateBookmarkUI() {
-  document.querySelectorAll('[data-my-count]').forEach(el => { el.textContent = BOOKMARKS.size || ''; });
+  const n = myFilms().length;
+  document.querySelectorAll('[data-my-count]').forEach(el => { el.textContent = n || ''; });
 }
 
 /* "Trending" filter — only films the community rates 22mm or more (≥70%) */
@@ -1663,7 +1701,18 @@ function setRegion(r) {
   initCollapsed();   // grouping changes with the new dates
   route();
 }
+function setCountry(c) {
+  closeMenus();
+  if (c === countryF) return;
+  countryF = c;
+  localStorage.setItem('vcg_country', c);
+  initCollapsed();
+  route();
+}
 function applyRegion() {
+  document.getElementById('country-group').style.display = regionF === 'dach' ? '' : 'none';
+  ['DE', 'AT', 'CH'].forEach(c =>
+    document.getElementById('ctry-' + c)?.classList.toggle('on', countryF === c));
   Object.keys(REGION_SETS).forEach(r =>
     document.getElementById('reg-' + r)?.classList.toggle('on', regionF === r));
   const rl = document.getElementById('region-label');
@@ -1739,7 +1788,7 @@ function route() {
   }
   const today = todayISO();
   const sixM  = new Date(); sixM.setMonth(sixM.getMonth() + 6);
-  const cap   = sixM.toISOString().slice(0, 10);
+  const cap   = isoDay(sixM);
   applyLang();
   applyPage();
   document.getElementById('hero-mount').innerHTML = heroHTML(today, today, cap);
@@ -1838,9 +1887,9 @@ function syncGenreClamp() {
 function applyFilters() {
   const today = todayISO();
   const back  = new Date(); back.setDate(back.getDate() - 14);
-  const lo    = back.toISOString().slice(0,10);
+  const lo    = isoDay(back);
   const sixM  = new Date(); sixM.setMonth(sixM.getMonth() + 6);
-  const cap   = sixM.toISOString().slice(0,10);
+  const cap   = isoDay(sixM);
   const q = (document.getElementById('q')?.value || '').toLowerCase().trim();
 
   const visible = currentReleases().filter(r => {
@@ -1914,7 +1963,7 @@ function buildGenreChips() {
    a date share one code cluster (e.g. DE AT 5 Jun · CH 12 Jun). */
 function flagsRowHTML(f) {
   const d = filmDates(f);
-  const codes = REGION_SETS[regionF].codes;
+  const codes = f.from ? [f.from] : REGION_SETS[regionF].codes;
   const byDate = {}, missing = [];
   codes.forEach(c => {
     if (d[c]) (byDate[d[c]] = byDate[d[c]] || []).push(c);
@@ -1984,7 +2033,7 @@ function cardHTML(f, today, ym, countdown) {
         <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12a1 1 0 0 1 1 1v18l-7-4-7 4V3a1 1 0 0 1 1-1z"/></svg>
       </button>
       <h3 class="ci-title"><span class="ci-t">${esc(dispTitle(f))}</span>${origTitle(f) ? `<span class="ci-otitle">${esc(origTitle(f))}</span>` : ''}</h3>
-      <div class="ci-date"><span class="dow">${dow}</span><span class="dm">${dm}</span>${isToday ? `<b>${t('today')}</b>` : daysTo > 0 ? `<b>${t('inDays', daysTo)}</b>` : ''}</div>
+      <div class="ci-date"><span class="dow">${dow}</span><span class="dm">${dm}</span>${f.from ? `<i class="cc">${f.from}</i>` : ''}${isToday ? `<b>${t('today')}</b>` : daysTo > 0 ? `<b>${t('inDays', daysTo)}</b>` : ''}</div>
       <div class="ci-tags">${genreHTML(f.genre)}</div>
       ${ratingsEnabled() ? `<div class="ci-rate" data-rrow="${f.id}">${rateRowInnerHTML(f.id)}</div>` : ''}
       <div class="ci-extra"><div class="ci-extra-in">
@@ -2047,9 +2096,9 @@ function pageHome() {
   const today   = todayISO();
   const todayYM = today.slice(0,7);
   const back    = new Date(); back.setDate(back.getDate() - 14);
-  const lo      = back.toISOString().slice(0,10);
+  const lo      = isoDay(back);
   const sixM    = new Date(); sixM.setMonth(sixM.getMonth() + 6);
-  const cap     = sixM.toISOString().slice(0,10);
+  const cap     = isoDay(sixM);
 
   // Filter to window: today-14d → today+6mo, then group
   const groups = {};
@@ -2109,12 +2158,6 @@ function selectCalDay(key, iso) {
   refreshCal(key);
   const p = document.querySelector('.cal-panel');
   if (p) { const r = p.getBoundingClientRect(); if (r.top > innerHeight - 140) window.scrollBy({ top: r.top - innerHeight * .45, behavior: 'smooth' }); }
-}
-const ymOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-function monthRange(a, b) {
-  const out = [];
-  for (const d = new Date(+a.slice(0, 4), +a.slice(5, 7) - 1, 1); ymOf(d) <= b; d.setMonth(d.getMonth() + 1)) out.push(ymOf(d));
-  return out;
 }
 function calendarHTML(films, key, months) {
   const c = CAL[key];
@@ -2189,7 +2232,7 @@ function renderMy() {
   const wrap = document.getElementById('my-wrap');
   if (!wrap) return;
   const today = todayISO();
-  const films = currentReleases().filter(r => BOOKMARKS.has(r.id));
+  const films = myFilms();
   const head = `<div class="my-head">
     <h1 class="my-title">${t('myCalendar')}</h1>
     <span class="m-count">${t('myCount', films.length)}</span>
@@ -2241,7 +2284,7 @@ function googleCalURL(f) {
   return 'https://calendar.google.com/calendar/render?' + q.toString();
 }
 function downloadICS(id) {
-  const f = currentReleases().find(r => r.id === id);
+  const f = currentReleases().find(r => r.id === id) || myFilms().find(r => r.id === id);
   if (!f) return;
   const icsEsc = s => String(s).replace(/\\/g, '\\\\').replace(/[;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
   const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
@@ -2326,6 +2369,7 @@ async function init() {
     console.error('Snapshot load failed, using SEED', e);
     DB = { releases: SEED, fetched_at: 0 };
   }
+  storeSavedFilms();
   initCollapsed();
   const fy = document.getElementById('footer-year');
   if (fy) fy.textContent = new Date().getFullYear();
