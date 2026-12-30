@@ -467,6 +467,7 @@
     /* poster wall: 8 equal columns, strict date order */
     .m-grid {
       display: grid; gap: 14px;
+      grid-auto-flow: row dense;   /* the open film's details take the next full row, later films close the gap beside it */
       padding: 14px 0 28px;
       grid-template-columns: repeat(8, 1fr);
     }
@@ -571,7 +572,7 @@
     .rt-num    { font-weight: 700; color: var(--text); }
     .rt-count  { color: var(--muted); }
 
-    /* interactive vote widget (film panel) */
+    /* interactive vote widget (film details) */
     .rt-widget { display: flex; align-items: center; gap: .5rem; margin-top: .15rem; flex-wrap: wrap; }
     .rt-lbl {
       font-size: .6rem; font-weight: 700; color: var(--muted);
@@ -661,12 +662,28 @@
     }
     .exc-sheet-confirm:hover { background: var(--acc-h); }
 
-    /* ── film details panel ── synopsis, trailer, showtimes, streaming, cast */
-    .fd-sheet { max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; padding-top: 0; }
-    .fd-sheet .exc-sheet-top { position: sticky; top: 0; z-index: 2; margin: 0 -1.25rem; padding: 1.1rem 1.25rem .8rem; background: var(--surface2); }
+    /* ── film details ── slide open under the clicked film: a quick view first, "more" slides out the rest */
+    .fd, .fd-rest { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s cubic-bezier(.2,.8,.2,1); }
+    .fd { grid-column: 1 / -1; min-width: 0; }
+    .fd.open, .fd-rest.open { grid-template-rows: 1fr; }
+    .fd-clip { min-width: 0; min-height: 0; overflow: hidden; }
+    .fd-in { padding: 20px 22px; border-radius: 16px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--ring); }
+    .view-list .fd-in { margin: 10px 0 16px; }
+    #hero-mount .fd { max-width: 1280px; margin: 0 auto; padding: 0 1.25rem; }
+    @media (prefers-reduced-motion: reduce) { .fd, .fd-rest { transition: none; } }
+    .card.open .cp::after { box-shadow: inset 0 0 0 2px var(--acc); }
+    .card.hide + .fd { display: none; }
+    /* title row: not in the list, where the film's own row sits right above */
+    .fd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 14px; }
+    .view-list .fd-head { display: none; }
     .fd-orig { display: block; margin-top: 5px; font-size: 12px; color: var(--muted); }
+    /* quick view: film left, showtimes right; one column without showtimes and on phones */
+    .fd-quick, .fd-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
+    .fd-quick:not(:has(.fd-sec)) { grid-template-columns: minmax(0, 760px); }
+    .fd-syn { margin: 1rem 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+    .fd.more .fd-syn { display: block; }
     .fd-sec { margin-top: 1.3rem; }
-    .fd-sec:first-child { margin-top: .2rem; }
+    #film-times .fd-sec { margin-top: 0; }
     .fd-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: .55rem; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
     .fd-h a, .fd-note a { color: inherit; }
     .fd-h a { font-weight: 500; letter-spacing: 0; text-transform: none; }
@@ -676,7 +693,7 @@
     .fd-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
     .fd-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 999px; background: var(--acc); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; transition: background .15s; }
     .fd-video:hover .fd-play { background: var(--acc-h); }
-    /* top of the panel: dates and facts left, the vote right */
+    /* dates and facts left, the vote right */
     .fd-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
     .fd-facts { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
     .fd-top .rt-widget { margin-top: 0; }
@@ -686,7 +703,8 @@
     .fd-h .fd-filter { font: 600 11px/1 'Archivo', system-ui, sans-serif; letter-spacing: .04em; text-transform: none; }
     .fd-cinemas { display: flex; flex-wrap: wrap; gap: 6px; margin: .7rem 0 .2rem; }
     .fd-cinemas .chip { text-transform: none; letter-spacing: 0; padding: 8px 12px; }
-    .fd-more { width: 100%; margin-top: 12px; padding: 11px; }
+    .fd-cinemas-more { margin-top: 12px; }
+    .fd-more { display: block; width: 100%; margin-top: 18px; padding: 12px; }
     .fd-pills { display: flex; flex-wrap: wrap; gap: 6px; }
     .fd-pill { padding: 6px 11px; border-radius: 999px; font-size: 12px; color: var(--text2); background: var(--glass); box-shadow: inset 0 0 0 1px var(--ring); }
     .fd-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 12px; color: var(--muted); }
@@ -704,8 +722,13 @@
     .fd-similar a { font-size: 11px; line-height: 1.25; color: var(--text2); text-decoration: none; }
     .fd-similar a:hover { color: var(--acc); }
     .fd-similar img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; margin-bottom: 5px; border-radius: 8px; background: var(--bg3); }
-    @media (min-width: 769px) { .fd-sheet { width: min(680px, calc(100vw - 32px)); } }
-    @media (max-width: 768px) { .fd-similar { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 768px) {
+      .fd-in { padding: 16px; }
+      #hero-mount .fd { padding: 0 .65rem; }
+      .fd-quick, .fd-cols, .fd-quick:not(:has(.fd-sec)) { grid-template-columns: minmax(0, 1fr); }
+      #film-times .fd-sec { margin-top: 1.3rem; }
+      .fd-similar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
 
     /* ── bookmark (sits in the caption, top-right, never on the poster) ── */
     .card-bm {
@@ -1122,22 +1145,6 @@
   </div>
 </div>
 
-<!-- Film details: filled by openFilm() -->
-<div class="exc-modal" id="film-modal" aria-hidden="true">
-  <div class="exc-modal-bg" onclick="closeFilm()"></div>
-  <div class="exc-sheet sync-sheet fd-sheet" role="dialog" aria-modal="true" aria-labelledby="film-title">
-    <div class="exc-sheet-top">
-      <div class="exc-sheet-head">
-        <span class="exc-sheet-kicker" id="film-kicker"></span>
-        <span class="exc-sheet-title" id="film-title"></span>
-        <span class="fd-orig" id="film-orig"></span>
-      </div>
-      <div class="fd-head-btns"><span id="film-bm"></span><button class="exc-sheet-x" id="film-x" onclick="closeFilm()" aria-label="Close" data-i18n-attr="aria-label:close">✕</button></div>
-    </div>
-    <div id="film-body"></div>
-  </div>
-</div>
-
 <!-- Excitement rating modal (mobile) -->
 <div class="exc-modal" id="exc-modal" aria-hidden="true">
   <div class="exc-modal-bg" onclick="closeExcModal()"></div>
@@ -1266,7 +1273,7 @@ const I18N = {
     tmdbCredit: 'Movie data & images courtesy of', toTop: 'Back to top',
     rateDialog: 'Rate your excitement', close: 'Close', howExcited: 'How excited are you for this film?',
     notFussed: 'Not fussed', cantWait: "Can't wait", saveRating: 'Save my rating',
-    details: 'Details', noText: 'No synopsis yet.', detailsError: 'Could not load the details right now. Please try again later.',
+    details: 'Details', moreFilm: 'More about this film', noText: 'No synopsis yet.', detailsError: 'Could not load the details right now. Please try again later.',
     trailer: 'Trailer', playTrailer: 'Play trailer', trailerNote: 'Playing the trailer connects you to YouTube (Google).',
     inCinemaNow: 'In cinemas now', showings: (n, c) => `${n.toLocaleString('en-US')} ${n === 1 ? 'showing' : 'showings'} listed in ${c}.`,
     showtimesIn: d => `Vienna, ${d}`, showtimesPart: 'Not every showing is listed here.', showtimesNote: 'Times can change; the cinema has the final word. OV = original version, OmU / OmeU = with German / English subtitles.',
@@ -1311,7 +1318,7 @@ const I18N = {
     tmdbCredit: 'Filmdaten & Bilder von', toTop: 'Nach oben',
     rateDialog: 'Vorfreude bewerten', close: 'Schließen', howExcited: 'Wie sehr freust du dich auf diesen Film?',
     notFussed: 'Eher egal', cantWait: 'Kann’s kaum erwarten', saveRating: 'Bewertung speichern',
-    details: 'Details', noText: 'Noch keine Beschreibung.', detailsError: 'Die Details lassen sich gerade nicht laden. Bitte später nochmal versuchen.',
+    details: 'Details', moreFilm: 'Mehr zum Film', noText: 'Noch keine Beschreibung.', detailsError: 'Die Details lassen sich gerade nicht laden. Bitte später nochmal versuchen.',
     trailer: 'Trailer', playTrailer: 'Trailer abspielen', trailerNote: 'Beim Abspielen wird eine Verbindung zu YouTube (Google) hergestellt.',
     inCinemaNow: 'Jetzt im Kino', showings: (n, c) => `${n.toLocaleString('de-DE')} ${n === 1 ? 'Vorstellung' : 'Vorstellungen'} in ${c} gelistet.`,
     showtimesIn: d => `Wien, ${d}`, showtimesPart: 'Hier sind nicht alle Vorstellungen gelistet.', showtimesNote: 'Zeiten können sich ändern, es gilt die Angabe des Kinos. OV = Originalversion, OmU / OmeU = mit deutschen / englischen Untertiteln.',
@@ -1480,7 +1487,7 @@ function rateRowInnerHTML(id) {
     `<span class="rt-count">(${rt.count})</span>`;
 }
 
-/* Interactive excitement voter (film panel):
+/* Interactive excitement voter (film details):
    ten film frames, clicking frame n votes n × 10%. */
 const filmsHTML = pct => Array.from({ length: 10 }, (_, i) => `<span class="exc-film${i < pct / 10 ? ' on' : ''}"></span>`).join('');
 function rateWidgetHTML(id) {
@@ -1557,7 +1564,7 @@ function openExcModal(id) {
 function closeExcModal() {
   const m = document.getElementById('exc-modal');
   m.classList.remove('open'); m.setAttribute('aria-hidden', 'true');
-  document.body.style.overflow = filmOpen ? 'hidden' : '';   // the film panel may still be open underneath
+  document.body.style.overflow = '';
   excModalId = null;
 }
 function paintExcModal() {
@@ -2095,7 +2102,7 @@ function cardHTML(f, today, ym, countdown) {
   const dow = d0.toLocaleDateString(loc(), { weekday:'short' });
   const dm  = d0.toLocaleDateString(loc(), { day:'numeric', month:'short' });
   const daysTo = countdown ? Math.round((d0 - new Date(today + 'T12:00:00')) / 864e5) : 0;
-  return `<article class="card${isToday?' f-today':''}" data-id="${f.id}" data-ym="${ym}" tabindex="0" onclick="cardClick(event,this)" onkeydown="if (event.key === 'Enter' && event.target === this) openFilm(this.dataset.id)">
+  return `<article class="card${isToday?' f-today':''}" data-id="${f.id}" data-ym="${ym}" tabindex="0" onclick="cardClick(event,this)" onkeydown="if (event.key === 'Enter' && event.target === this) openFilm(this.dataset.id, this)">
     <div class="cp">${f.poster
       ? `<img loading="lazy" src="${TMDB_IMG}${esc(f.poster)}" alt="">`
       : `<div class="cp-empty">${esc(dispTitle(f))}</div>`}${ratingsEnabled() ? `<span class="cp-mm" data-mmrow="${f.id}">${posterMMHTML(f.id)}</span>` : ''}</div>
@@ -2129,7 +2136,7 @@ function heroHTML(today, lo, cap) {
         <div class="hslide-tags">${genreHTML(f.genre.slice(0,3))}</div>
         <div class="hslide-date"><b>${t('inCinemas', dl)}</b><span>${REGION_SETS[regionF].flags}</span></div>
         <div class="hslide-links">
-          <button class="hslide-btn" onclick="openFilm('${f.id}')">${t('details')}</button>
+          <button class="hslide-btn" onclick="openFilm('${f.id}', this.closest('.hero-wrap'))">${t('details')}</button>
           <a class="hslide-btn" href="https://letterboxd.com/search/${encodeURIComponent(f.title)}/" target="_blank" rel="noopener">Letterboxd</a>
           <button class="hslide-btn" onclick="downloadICS('${f.id}')" aria-label="${t('addCal')}: Apple">${CAL_IC}Apple</button>
           <a class="hslide-btn" href="${googleCalURL(f)}" target="_blank" rel="noopener" aria-label="${t('addCal')}: Google">${CAL_IC}Google</a>
@@ -2309,16 +2316,16 @@ function renderMy() {
       </section>` : '');
 }
 
-/* A click anywhere on a card opens the film, except on the bookmark */
+/* A click anywhere on a card opens or closes the film, except on the bookmark */
 function cardClick(e, card) {
-  if (!e.target.closest('.card-bm')) openFilm(card.dataset.id);
+  if (!e.target.closest('.card-bm')) openFilm(card.dataset.id, card);
 }
 
 /* ═══════════════════════════════════════════════
    FILM DETAILS — details.json and cinemas.json are written by the daily action
    and only loaded when a visitor opens the first film.
 ═══════════════════════════════════════════════ */
-let filmOpen = null, filmFrom = null, filmData = null;   // open film id · the button to return focus to · promise of both files
+let filmOpen = null, filmHost = null, filmData = null;   // open film id · the card or hero it hangs under · promise of both files
 const loadJSON = async url => { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); };
 function loadFilmData() {
   if (!filmData) {
@@ -2327,42 +2334,80 @@ function loadFilmData() {
   }
   return filmData;
 }
-/* The one country the panel talks about */
+/* The one country the details talk about */
 const panelCountry = () => regionF === 'dach' ? countryF : REGION_SETS[regionF].codes[0];
 
-async function openFilm(id) {
+/* Slides the quick view open right after `host` (a card or the hero). One film at a time; the same click closes it. */
+async function openFilm(id, host) {
+  if (filmOpen === id && filmHost === host) return closeFilm();
   const f = currentReleases().find(r => r.id === id) || myFilms().find(r => r.id === id) || savedFilm(id);   // the first two carry .date
   if (!f) return;
-  const m = document.getElementById('film-modal'), body = document.getElementById('film-body');
-  const date = regionPrimaryDate(f);
-  filmOpen = id;
-  filmFrom = document.activeElement;
+  const before = host.getBoundingClientRect().top;
+  document.querySelectorAll('.fd').forEach(b => b.remove());
+  if (filmHost) filmHost.classList.remove('open');
+  filmOpen = id; filmHost = host;
   timesAll = false; cinemaPick = false;
-  document.getElementById('film-title').textContent = dispTitle(f);
-  document.getElementById('film-orig').textContent = origTitle(f);
-  document.getElementById('film-kicker').textContent = date ? t('inCinemas', new Date(date + 'T12:00:00').toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' })) : t('noDate');
-  document.getElementById('film-bm').innerHTML = bookmarkHTML(id);
-  body.innerHTML = factsHTML(f) + `<p class="fd-text fd-sec">${t('loading')}</p>`;
-  m.classList.add('open'); m.setAttribute('aria-hidden', 'false');
-  m.querySelector('.fd-sheet').scrollTop = 0;
-  document.body.style.overflow = 'hidden';
-  document.getElementById('film-x').focus({ preventScroll: true });
+  host.classList.add('open');
+  const inHero = host.classList.contains('hero-wrap');
+  const box = document.createElement('div');
+  box.className = 'fd';
+  box.innerHTML = `<div class="fd-clip"><div class="fd-in">
+    <div class="fd-head">
+      <div><span class="exc-sheet-title">${esc(dispTitle(f))}</span>${origTitle(f) ? `<span class="fd-orig">${esc(origTitle(f))}</span>` : ''}</div>
+      <div class="fd-head-btns">${inHero ? bookmarkHTML(id) : ''}<button class="exc-sheet-x" onclick="closeFilm()" aria-label="${t('close')}">✕</button></div>
+    </div>
+    <div id="film-body">${quickHTML(f, `<p class="fd-text fd-syn">${t('loading')}</p>`)}</div>
+  </div></div>`;
+  host.after(box);
+  armHero();   // the hero stands still while its film is open
+  window.scrollBy({ top: host.getBoundingClientRect().top - before, behavior: 'instant' });   // a film closing further up must not move this one
+  const top = box.getBoundingClientRect().top;   // also starts the slide from its closed state
+  box.classList.add('open');
+  if (top > innerHeight * .55) window.scrollBy({ top: top - innerHeight * .45, behavior: 'smooth' });
   let html;
   try {
     const [details, cinemas] = await loadFilmData();
-    html = filmHTML(f, (details.films || {})[id] || {}, cinemas);
-  } catch (e) { console.warn('film details unavailable', e); html = `<p class="fd-text fd-sec">${t('detailsError')}</p>` + linksHTML(f); }
-  if (filmOpen === id) body.innerHTML = factsHTML(f) + html;
+    const d = (details.films || {})[id] || {}, text = (lang() === 'de' && d.text_de) || d.text || d.text_de;
+    html = quickHTML(f, `<p class="fd-text fd-syn">${text ? esc(text) : t('noText')}</p>`, showtimesHTML(f, cinemas))
+      + `<div class="fd-rest" id="film-rest"><div class="fd-clip" id="film-rest-in"></div></div>
+         <button class="btn fd-more" id="film-more" aria-expanded="false" onclick="toggleFilmMore()">${t('moreFilm')} ▾</button>`;
+  } catch (e) { console.warn('film details unavailable', e); html = quickHTML(f, `<p class="fd-text fd-syn">${t('detailsError')}</p>`); }
+  if (filmOpen === id && filmHost === host) document.getElementById('film-body').innerHTML = html;
 }
 function closeFilm() {
-  if (!filmOpen) return;
-  const m = document.getElementById('film-modal');
-  m.classList.remove('open'); m.setAttribute('aria-hidden', 'true');
-  document.getElementById('film-body').innerHTML = '';   // also stops a running trailer
-  document.body.style.overflow = '';
-  filmOpen = null;
-  if (filmFrom && filmFrom.isConnected) filmFrom.focus({ preventScroll: true });
+  const host = filmHost, box = document.querySelector('.fd');
+  filmOpen = filmHost = null;
+  if (!host || !host.isConnected || !box) return;   // the page was redrawn in the meantime
+  if (box.contains(document.activeElement)) host.focus({ preventScroll: true });
+  host.classList.remove('open');
+  box.classList.remove('open');
+  setTimeout(() => box.remove(), 300);   // after the slide; also stops a running trailer
+  backToFilm(host);
+  armHero();
 }
+/* Folding away something long: bring the film back into view if it is above the screen */
+function backToFilm(host) {
+  const bar = page === 'my' ? null : document.getElementById('filter-bar');
+  const edge = host.classList.contains('hero-wrap') ? 0 : Math.max(80, bar ? bar.getBoundingClientRect().bottom : 0) + 60;   // under the sticky bars
+  const top = host.getBoundingClientRect().top;
+  if (top < edge - 60) window.scrollBy({ top: top - edge, behavior: 'smooth' });
+}
+/* Trailer, streaming, cast and similar films; only in the page while open */
+async function toggleFilmMore() {
+  const id = filmOpen, host = filmHost, f = savedFilm(id), [details] = await loadFilmData();
+  if (!f || filmOpen !== id || filmHost !== host) return;
+  const rest = document.getElementById('film-rest'), inner = document.getElementById('film-rest-in'), btn = document.getElementById('film-more');
+  const open = !rest.classList.contains('open');
+  if (open) inner.innerHTML = restHTML(f, (details.films || {})[id] || {});
+  else setTimeout(() => { if (!rest.classList.contains('open')) inner.innerHTML = ''; }, 300);
+  rest.getBoundingClientRect();   // start the slide from the current state
+  rest.classList.toggle('open', open);
+  document.querySelector('.fd').classList.toggle('more', open);
+  btn.setAttribute('aria-expanded', open);
+  btn.textContent = open ? `${t('showLess')} ▴` : `${t('moreFilm')} ▾`;
+  if (!open) backToFilm(host);
+}
+const quickHTML = (f, text, times = '') => `<div class="fd-quick"><div>${factsHTML(f)}${text}${linksHTML(f)}</div><div id="film-times">${times}</div></div>`;
 /* Dates per country, runtime, age rating, director, genres and the vote */
 function factsHTML(f) {
   return `<div class="fd-top">
@@ -2375,7 +2420,7 @@ function factsHTML(f) {
   </div>`;
 }
 function linksHTML(f) {
-  return `<div class="ci-links fd-sec">
+  return `<div class="ci-links">
     <a class="ci-lbd" href="https://letterboxd.com/search/${encodeURIComponent(f.title)}/" target="_blank" rel="noopener">Letterboxd</a>
     ${f.date ? `<button class="ci-lbd" onclick="downloadICS('${f.id}')" aria-label="${t('addCal')}: Apple">${CAL_IC}Apple</button>
     <a class="ci-lbd" href="${googleCalURL(f)}" target="_blank" rel="noopener" aria-label="${t('addCal')}: Google">${CAL_IC}Google</a>` : ''}
@@ -2384,33 +2429,30 @@ function linksHTML(f) {
 const fdSec = (title, inner, extra = '') => `<section class="fd-sec"><h4 class="fd-h"><span>${title}</span>${extra}</h4>${inner}</section>`;
 const safeURL = u => /^https?:\/\//.test(u || '') ? escA(esc(u)) : '';
 
-function filmHTML(f, d, cinemas) {
+function restHTML(f, d) {
   const de = lang() === 'de', c = panelCountry(), cName = t('countryName')[c];
-  const text = (de && d.text_de) || d.text || d.text_de;
   const trailer = (de && d.trailer_de) || d.trailer || d.trailer_de;
-  let h = `<section class="fd-sec"><p class="fd-text">${text ? esc(text) : t('noText')}</p></section>`;
-  h += `<div id="film-times">${showtimesHTML(f, cinemas)}</div>`;
-
-  if (trailer) h += fdSec(t('trailer'),
+  const left = trailer ? fdSec(t('trailer'),
     `<button class="fd-video" data-yt="${esc(trailer.yt)}" onclick="playTrailer(this)"${f.backdrop ? ` style="background-image:url('${TMDB_IMG.replace('w342', 'w780')}${esc(f.backdrop)}')"` : ''}><span class="fd-play">▶ ${t('playTrailer')}</span></button>
      <p class="fd-note">${t('trailerNote')}</p>`,
-    safeURL(trailer.kc) ? `<a href="${safeURL(trailer.kc)}" target="_blank" rel="noopener">KinoCheck</a>` : '');
+    safeURL(trailer.kc) ? `<a href="${safeURL(trailer.kc)}" target="_blank" rel="noopener">KinoCheck</a>` : '') : '';
 
   const w = (d.watch || {})[c];
   const pills = list => `<div class="fd-pills">${list.map(x => `<span class="fd-pill">${esc(x)}</span>`).join('')}</div>`;
-  h += fdSec(t('streaming'),
+  const streaming = fdSec(t('streaming'),
     w ? (w.stream.length ? `<div class="fd-row"><span>${t('stream')}</span>${pills(w.stream)}</div>` : '') + (w.rent.length ? `<div class="fd-row"><span>${t('rentBuy')}</span>${pills(w.rent)}</div>` : '')
       : `<p class="fd-text">${t('noStream', cName)}</p>`,
     w ? `<a href="${safeURL(w.link) || 'https://www.justwatch.com/'}" target="_blank" rel="noopener">JustWatch</a>` : '');
 
-  if (d.cast) h += fdSec(t('cast'), `<ul class="fd-cast">${d.cast.map(([n, role]) => `<li>${esc(n)}${role ? `<span>${esc(role)}</span>` : ''}</li>`).join('')}</ul>`);
+  const cast = d.cast ? fdSec(t('cast'), `<ul class="fd-cast">${d.cast.map(([n, role]) => `<li>${esc(n)}${role ? `<span>${esc(role)}</span>` : ''}</li>`).join('')}</ul>`) : '';
 
-  if (d.similar) h += fdSec(t('similar'), `<div class="fd-similar">${d.similar.map(s =>
-    `<a href="https://www.themoviedb.org/movie/${+s.id}" target="_blank" rel="noopener"><img loading="lazy" src="${TMDB_IMG.replace('w342', 'w185')}${esc(s.poster)}" alt="">${esc(s.title)}${s.year ? ` (${esc(s.year)})` : ''}</a>`).join('')}</div>`);
-  return h + linksHTML(f);
+  const similar = d.similar ? fdSec(t('similar'), `<div class="fd-similar">${d.similar.map(s =>
+    `<a href="https://www.themoviedb.org/movie/${+s.id}" target="_blank" rel="noopener"><img loading="lazy" src="${TMDB_IMG.replace('w342', 'w185')}${esc(s.poster)}" alt="">${esc(s.title)}${s.year ? ` (${esc(s.year)})` : ''}</a>`).join('')}</div>`) : '';
+
+  return `<div class="fd-cols">${left ? `<div>${left}</div><div>${streaming}${cast}</div>` : `<div>${streaming}</div><div>${cast}</div>`}</div>${similar}`;
 }
 
-/* Cinemas the visitor picked in the panel's filter; remembered for every film. Empty = all. */
+/* Cinemas the visitor picked in the showtimes filter; remembered for every film. Empty = all. */
 let MY_CINEMAS = new Set();
 try { MY_CINEMAS = new Set(JSON.parse(localStorage.getItem('vcg_cinemas') || '[]')); } catch {}
 let timesAll = false, cinemaPick = false;   // all rows shown · filter chips open
@@ -2479,7 +2521,7 @@ function showtimesHTML(f, data) {
   return fdSec(t('inCinemaNow'),
     count + chips
     + (mine.length ? list : `<p class="fd-text fd-day">${t('notInMine')}</p>`)
-    + (rest ? `<button class="btn fd-more" onclick="showAllTimes()">${t('moreCinemas', rest)}</button>` : '')
+    + (rest ? `<button class="btn fd-cinemas-more" onclick="showAllTimes()">${t('moreCinemas', rest)}</button>` : '')
     + `<p class="fd-note">${partial ? t('showtimesPart') + ' ' : ''}${t('showtimesNote')} ${credit}</p>`, button);
 }
 
@@ -2551,7 +2593,7 @@ function goHero(i)   { heroIdx = i; scrollHero(); armHero(); }
 function stepHero(d) { const n = heroCount(); if (!n) return; heroIdx = (heroIdx + d + n) % n; scrollHero(); armHero(); }
 function armHero() {
   clearInterval(heroTimer);
-  if (heroCount() < 2) return;
+  if (heroCount() < 2 || (filmHost && filmHost.isConnected && filmHost.classList.contains('hero-wrap'))) return;
   heroTimer = setInterval(() => stepHero(1), 5500);
 }
 function startHero() {
