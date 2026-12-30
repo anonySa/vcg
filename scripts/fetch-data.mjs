@@ -3,7 +3,10 @@
  * 31mm snapshot builder.
  *
  * Fetches DACH + UK + US theatrical release dates from TMDB and writes
- * a static data.json that the site loads. The TMDB token is read from
+ * a static data.json that the site loads, plus details.json (synopsis,
+ * cast, trailers, streaming, similar films) that the page loads only when
+ * someone opens a film. German trailers come from KinoCheck (no key).
+ * The TMDB token is read from
  * the TMDB_TOKEN environment variable and NEVER ends up in the output —
  * so data.json is safe to publish.
  *
@@ -34,7 +37,10 @@ const TMDB_BASE    = 'https://api.themoviedb.org/3';
 const MAX_PAGES    = 5;                       // top ~100 by popularity per region
 const REGION_CODES = ['DE', 'AT', 'CH', 'GB', 'US'];
 const EXCL_LANG    = new Set(['hi','te','ta','ml','kn','bn','mr','pa']); // South-Asian
-const OUT_PATH     = join(dirname(fileURLToPath(import.meta.url)), '..', 'data.json');
+const ROOT         = join(dirname(fileURLToPath(import.meta.url)), '..');
+const OUT_PATH     = join(ROOT, 'data.json');
+const DETAILS_PATH = join(ROOT, 'details.json');
+const KINOCHECK    = 'https://api.kinocheck.com/movies';   // free, 1,000 requests a day without a key
 
 async function tmdbGet(path, params) {
   let url = TMDB_BASE + path;
@@ -72,6 +78,55 @@ async function runBatched(items, n, worker) {
     process.stdout.write(`\r  detail ${Math.min(i + n, items.length)}/${items.length}`);
   }
   process.stdout.write('\n');
+  return out;
+}
+
+/* German trailer from KinoCheck; null when it has none or doesn't answer */
+async function kinocheckTrailer(tmdbId) {
+  try {
+    const r = await fetch(`${KINOCHECK}?tmdb_id=${tmdbId}&language=de&categories=Trailer`, { signal: AbortSignal.timeout(10000) });
+    if (!r.ok) return null;
+    const v = (await r.json()).trailer;
+    return v && v.language === 'de' && YT_ID.test(v.youtube_video_id || '') ? { yt: v.youtube_video_id, kc: v.url || 'https://kinocheck.de/' } : null;
+  } catch { return null; }
+}
+const YT_ID = /^[\w-]{6,20}$/;
+/* Best TMDB video in one language: official trailers first, then any trailer, then teasers */
+function tmdbTrailer(videos, lang) {
+  const score = v => (v.type === 'Trailer' ? 2 : 0) + (v.official ? 1 : 0);
+  const v = videos
+    .filter(v => v.site === 'YouTube' && v.iso_639_1 === lang && ['Trailer', 'Teaser'].includes(v.type) && YT_ID.test(v.key || ''))
+    .sort((a, b) => score(b) - score(a))[0];
+  return v ? { yt: v.key } : null;
+}
+/* Everything the detail panel shows; empty fields are left out to keep the file small */
+async function filmDetails(id, d, trDe, inDach) {
+  const out = {};
+  const textDe = trDe.map(x => (x.data && x.data.overview || '').trim()).find(Boolean);
+  if (d.overview) out.text = d.overview.trim();
+  if (textDe) out.text_de = textDe;
+
+  const cast = ((d.credits && d.credits.cast) || []).slice(0, 8).map(c => c.character ? [c.name, c.character] : [c.name]);
+  if (cast.length) out.cast = cast;
+
+  const videos = (d.videos && d.videos.results) || [];
+  const de = (inDach && await kinocheckTrailer(id)) || tmdbTrailer(videos, 'de');
+  const en = tmdbTrailer(videos, 'en');
+  if (de) out.trailer_de = de;
+  if (en) out.trailer = en;
+
+  const prov = (d['watch/providers'] && d['watch/providers'].results) || {}, watch = {};
+  REGION_CODES.forEach(rc => {
+    const p = prov[rc]; if (!p) return;
+    const names = (...lists) => [...new Set(lists.flatMap(l => l || []).map(x => x.provider_name))];
+    const stream = names(p.flatrate, p.free, p.ads), rent = names(p.rent, p.buy);
+    if (stream.length || rent.length) watch[rc] = { stream, rent, link: p.link || '' };
+  });
+  if (Object.keys(watch).length) out.watch = watch;
+
+  const similar = ((d.recommendations && d.recommendations.results) || []).filter(m => m.poster_path).slice(0, 6)
+    .map(m => ({ id: m.id, title: m.title, year: (m.release_date || '').slice(0, 4), poster: m.poster_path }));
+  if (similar.length) out.similar = similar;
   return out;
 }
 
@@ -119,11 +174,13 @@ async function build() {
     console.log(`  discovered ${region}: ${discover.length} unique so far`);
   }
 
+  const details = {};
   // 3. Per-movie detail (theatrical dates + certs + director + genres + German title)
   const enriched = await runBatched(discover, 8, async ({ id, genre_ids, poster_path, backdrop_path, popularity }) => {
     try {
       const d = await tmdbGet('/movie/' + id, {
-        append_to_response: 'release_dates,credits,translations',
+        append_to_response: 'release_dates,credits,translations,videos,watch/providers,recommendations',
+        include_video_language: 'de,en',
         language:           'en-US',
       });
       if (EXCL_LANG.has(d.original_language)) return null;
@@ -159,6 +216,8 @@ async function build() {
       const dates = {}, certs = {};
       REGION_CODES.forEach(rc => { dates[rc] = picks[rc].date; certs[rc] = picks[rc].cert; });
 
+      details['tmdb' + id] = await filmDetails(id, d, trDe, !!(dates.DE || dates.AT || dates.CH));
+
       return {
         id:         'tmdb' + id,
         dates,
@@ -191,7 +250,10 @@ async function build() {
     releases,
   };
   await writeFile(OUT_PATH, JSON.stringify(out));
+  await writeFile(DETAILS_PATH, JSON.stringify({ generated_at: out.generated_at, films: details }));
+  const n = k => Object.values(details).filter(x => x[k]).length;
   console.log(`Wrote ${releases.length} releases → ${OUT_PATH}`);
+  console.log(`Details: ${n('text')} synopses (${n('text_de')} German), ${n('trailer_de')} German + ${n('trailer')} English trailers, ${n('watch')} streaming, ${n('similar')} similar`);
 }
 
 build().catch(err => { console.error(err); process.exit(1); });

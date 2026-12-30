@@ -29,14 +29,22 @@ jobs:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
         run: node scripts/fetch-data.mjs
 
+      # Skips itself until the SHOWTIMES_TOKEN secret exists; never blocks the film update
+      - name: Fetch showtimes
+        continue-on-error: true
+        env:
+          SHOWTIMES_TOKEN: ${{ secrets.SHOWTIMES_TOKEN }}
+        run: node scripts/fetch-showtimes.mjs
+
       - name: Commit if changed
         run: |
           git config user.name  "31mm-bot"
           git config user.email "actions@users.noreply.github.com"
-          if git status --porcelain data.json | grep -q .; then
-            git add data.json
+          if git status --porcelain data.json details.json cinemas.json | grep -q .; then
+            git add data.json details.json
+            if [ -f cinemas.json ]; then git add cinemas.json; fi
             git commit -m "chore: refresh data.json ($(date -u +%Y-%m-%d))"
             git push
           else
-            echo "No changes in data.json"
+            echo "No changes"
           fi

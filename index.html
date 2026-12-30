@@ -310,6 +310,7 @@
     .footer-copy p { font-size: .72rem; color: var(--muted); line-height: 1.5; }
     .footer-copy a { color: var(--muted); text-decoration: none; }
     .footer-copy a:hover { color: var(--acc); }
+    .footer-copy .footer-notice { flex-basis: 100%; }
     .footer-tmdb {
       display: flex; align-items: center; gap: .5rem;
     }
@@ -392,7 +393,7 @@
     }
     .hslide-btn:hover { color: #fff; background: var(--acc); }
     .hslide-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .hslide-links .hslide-btn { margin-top: 0; width: 124px; justify-content: center; gap: 6px; border: 0; font-family: inherit; cursor: pointer; }
+    .hslide-links .hslide-btn { margin-top: 0; width: 112px; padding: 9px 6px; justify-content: center; gap: 6px; border: 0; font-family: inherit; cursor: pointer; }
     .hslide-btn .cal-ic { width: 13px; height: 13px; flex-shrink: 0; }
 
     .hero-arrow {
@@ -661,6 +662,41 @@
     }
     .exc-sheet-confirm:hover { background: var(--acc-h); }
 
+    /* ── film details panel ── synopsis, trailer, showtimes, streaming, cast */
+    .fd-sheet { max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; padding-top: 0; }
+    .fd-sheet .exc-sheet-top { position: sticky; top: 0; z-index: 2; margin: 0 -1.25rem; padding: 1.1rem 1.25rem .8rem; background: var(--surface2); }
+    .fd-orig { display: block; margin-top: 5px; font-size: 12px; color: var(--muted); }
+    .fd-sec { margin-top: 1.3rem; }
+    .fd-sec:first-child { margin-top: .2rem; }
+    .fd-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: .55rem; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+    .fd-h a, .fd-note a { color: inherit; }
+    .fd-h a { font-weight: 500; letter-spacing: 0; text-transform: none; }
+    .fd-text { font-size: .88rem; line-height: 1.6; color: var(--text2); }
+    .fd-note { margin-top: .5rem; font-size: .7rem; line-height: 1.45; color: var(--muted); }
+    .fd-video { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; padding: 0; border-radius: 14px; overflow: hidden; background: var(--bg3) center / cover no-repeat; color: #fff; font-family: inherit; cursor: pointer; }
+    .fd-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .fd-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 999px; background: var(--acc); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; transition: background .15s; }
+    .fd-video:hover .fd-play { background: var(--acc-h); }
+    .fd-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .fd-pill { padding: 6px 11px; border-radius: 999px; font-size: 12px; color: var(--text2); background: var(--glass); box-shadow: inset 0 0 0 1px var(--ring); }
+    .fd-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 12px; color: var(--muted); }
+    .fd-row + .fd-row { margin-top: 8px; }
+    .fd-cast { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; list-style: none; font-size: 13px; line-height: 1.3; color: var(--text); }
+    .fd-cast span { display: block; font-size: 11px; color: var(--muted); }
+    .fd-day { margin: .9rem 0 .2rem; font-size: 13px; font-weight: 600; color: var(--text); }
+    .fd-cinema { padding: 9px 0; border-bottom: 1px solid var(--border); }
+    .fd-cinema > a, .fd-cinema > span { display: block; margin-bottom: 6px; font-size: 13px; color: var(--text2); text-decoration: none; }
+    .fd-cinema > a:hover { color: var(--acc); }
+    .fd-time { font-variant-numeric: tabular-nums; text-decoration: none; color: var(--text); font-weight: 600; }
+    a.fd-time:hover { background: var(--acc); color: #fff; }
+    .fd-time i { margin-left: 5px; font-style: normal; font-size: 10px; font-weight: 700; opacity: .7; }
+    .fd-similar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+    .fd-similar a { font-size: 11px; line-height: 1.25; color: var(--text2); text-decoration: none; }
+    .fd-similar a:hover { color: var(--acc); }
+    .fd-similar img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; margin-bottom: 5px; border-radius: 8px; background: var(--bg3); }
+    @media (min-width: 769px) { .fd-sheet { width: min(680px, calc(100vw - 32px)); } }
+    @media (max-width: 768px) { .fd-similar { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
     /* ── bookmark (sits in the caption, top-right, never on the poster) ── */
     .card-bm {
       position: absolute; top: 8px; right: 0; z-index: 3;
@@ -689,7 +725,7 @@
     .ci-extra-in {
       display: flex; flex-direction: column; gap: .28rem; padding-top: .28rem;
     }
-    .card.expanded .ci-extra { max-height: 320px; opacity: 1; }
+    .card.expanded .ci-extra { max-height: 400px; opacity: 1; }
 
     /* ── LIST VIEW ── one film per row, date column first so the schedule reads top-down */
     .view-list .m-grid { display: block; padding: 0 0 20px; }
@@ -1058,6 +1094,7 @@
           </a>
         </p>
         <p class="nav-stat" id="fbar-stat"></p>
+        <p class="footer-notice">This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. <span data-i18n="moreCredits">Streaming data, German trailers and showtimes:</span> <a href="https://www.justwatch.com/" target="_blank" rel="noopener">JustWatch</a> · <a href="https://kinocheck.de/" target="_blank" rel="noopener">KinoCheck</a> · <a href="https://showtimes-api.com/" target="_blank" rel="noopener">Showtimes API</a></p>
       </div>
 
     </div>
@@ -1086,6 +1123,22 @@
     <p class="sync-text" data-i18n="syncText"></p>
     <div class="sync-links" id="sync-links"></div>
     <p class="sync-note" data-i18n="syncNote"></p>
+  </div>
+</div>
+
+<!-- Film details: filled by openFilm() -->
+<div class="exc-modal" id="film-modal" aria-hidden="true">
+  <div class="exc-modal-bg" onclick="closeFilm()"></div>
+  <div class="exc-sheet sync-sheet fd-sheet" role="dialog" aria-modal="true" aria-labelledby="film-title">
+    <div class="exc-sheet-top">
+      <div class="exc-sheet-head">
+        <span class="exc-sheet-kicker" id="film-kicker"></span>
+        <span class="exc-sheet-title" id="film-title"></span>
+        <span class="fd-orig" id="film-orig"></span>
+      </div>
+      <button class="exc-sheet-x" id="film-x" onclick="closeFilm()" aria-label="Close" data-i18n-attr="aria-label:close">✕</button>
+    </div>
+    <div id="film-body"></div>
   </div>
 </div>
 
@@ -1217,6 +1270,13 @@ const I18N = {
     tmdbCredit: 'Movie data & images courtesy of', toTop: 'Back to top',
     rateDialog: 'Rate your excitement', close: 'Close', howExcited: 'How excited are you for this film?',
     notFussed: 'Not fussed', cantWait: "Can't wait", saveRating: 'Save my rating',
+    details: 'Details', noText: 'No synopsis yet.', detailsError: 'Could not load the details right now. Please try again later.',
+    trailer: 'Trailer', playTrailer: 'Play trailer', trailerNote: 'Playing the trailer connects you to YouTube (Google).',
+    inCinemaNow: 'In cinemas now', showings: (n, c) => `${n.toLocaleString('en-US')} ${n === 1 ? 'showing' : 'showings'} listed in ${c}.`,
+    showtimesIn: d => `Vienna, ${d}`, showtimesPart: 'Not every showing is listed here.', showtimesNote: 'Times can change; the cinema has the final word. OV = original version, OmU / OmeU = with German / English subtitles.',
+    countryName: { DE: 'Germany', AT: 'Austria', CH: 'Switzerland', GB: 'the UK', US: 'the USA' },
+    streaming: 'Where to stream', stream: 'Stream', rentBuy: 'Rent or buy', noStream: c => `Not streaming in ${c} yet.`,
+    cast: 'Cast', similar: 'Similar films', moreCredits: 'Streaming data, German trailers and showtimes:',
   },
   de: {
     light: 'Hell', dark: 'Dunkel', language: 'Sprache', region: 'Kinostart-Region', country: 'Starttermine für', view: 'Ansicht', tiles: 'Kacheln',
@@ -1253,6 +1313,13 @@ const I18N = {
     tmdbCredit: 'Filmdaten & Bilder von', toTop: 'Nach oben',
     rateDialog: 'Vorfreude bewerten', close: 'Schließen', howExcited: 'Wie sehr freust du dich auf diesen Film?',
     notFussed: 'Eher egal', cantWait: 'Kann’s kaum erwarten', saveRating: 'Bewertung speichern',
+    details: 'Details', noText: 'Noch keine Beschreibung.', detailsError: 'Die Details lassen sich gerade nicht laden. Bitte später nochmal versuchen.',
+    trailer: 'Trailer', playTrailer: 'Trailer abspielen', trailerNote: 'Beim Abspielen wird eine Verbindung zu YouTube (Google) hergestellt.',
+    inCinemaNow: 'Jetzt im Kino', showings: (n, c) => `${n.toLocaleString('de-DE')} ${n === 1 ? 'Vorstellung' : 'Vorstellungen'} in ${c} gelistet.`,
+    showtimesIn: d => `Wien, ${d}`, showtimesPart: 'Hier sind nicht alle Vorstellungen gelistet.', showtimesNote: 'Zeiten können sich ändern, es gilt die Angabe des Kinos. OV = Originalversion, OmU / OmeU = mit deutschen / englischen Untertiteln.',
+    countryName: { DE: 'Deutschland', AT: 'Österreich', CH: 'der Schweiz', GB: 'Großbritannien', US: 'den USA' },
+    streaming: 'Im Streaming', stream: 'Streamen', rentBuy: 'Leihen oder kaufen', noStream: c => `In ${c} noch nicht im Streaming.`,
+    cast: 'Besetzung', similar: 'Ähnliche Filme', moreCredits: 'Streaming-Daten, deutsche Trailer und Spielzeiten:',
   },
 };
 /* language follows the region (DACH → DE) until the visitor picks one with the header button */
@@ -2045,6 +2112,7 @@ function cardHTML(f, today, ym, countdown) {
         </div>
         ${ratingsEnabled() ? rateWidgetHTML(f.id) : ''}
         <div class="ci-links">
+          <button class="ci-lbd" onclick="openFilm('${f.id}')">${t('details')}</button>
           <a class="ci-lbd" href="https://letterboxd.com/search/${encodeURIComponent(f.title)}/" target="_blank" rel="noopener">Letterboxd</a>
           <button class="ci-lbd" onclick="downloadICS('${f.id}')" aria-label="${t('addCal')}: Apple">${CAL_IC}Apple</button>
           <a class="ci-lbd" href="${googleCalURL(f)}" target="_blank" rel="noopener" aria-label="${t('addCal')}: Google">${CAL_IC}Google</a>
@@ -2074,6 +2142,7 @@ function heroHTML(today, lo, cap) {
         <div class="hslide-tags">${genreHTML(f.genre.slice(0,3))}</div>
         <div class="hslide-date"><b>${t('inCinemas', dl)}</b><span>${REGION_SETS[regionF].flags}</span></div>
         <div class="hslide-links">
+          <button class="hslide-btn" onclick="openFilm('${f.id}')">${t('details')}</button>
           <a class="hslide-btn" href="https://letterboxd.com/search/${encodeURIComponent(f.title)}/" target="_blank" rel="noopener">Letterboxd</a>
           <button class="hslide-btn" onclick="downloadICS('${f.id}')" aria-label="${t('addCal')}: Apple">${CAL_IC}Apple</button>
           <a class="hslide-btn" href="${googleCalURL(f)}" target="_blank" rel="noopener" aria-label="${t('addCal')}: Google">${CAL_IC}Google</a>
@@ -2263,6 +2332,124 @@ function toggleCard(e, card) {
 }
 
 /* ═══════════════════════════════════════════════
+   FILM DETAILS — details.json and cinemas.json are written by the daily action
+   and only loaded when a visitor opens the first film.
+═══════════════════════════════════════════════ */
+let filmOpen = null, filmFrom = null, filmData = null;   // open film id · the button to return focus to · promise of both files
+const loadJSON = async url => { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); };
+function loadFilmData() {
+  if (!filmData) {
+    filmData = Promise.all([loadJSON('details.json'), loadJSON('cinemas.json').catch(() => null)]);   // no showtimes file yet is fine
+    filmData.catch(() => { filmData = null; });   // try again on the next open
+  }
+  return filmData;
+}
+/* The one country the panel talks about */
+const panelCountry = () => regionF === 'dach' ? countryF : REGION_SETS[regionF].codes[0];
+
+async function openFilm(id) {
+  const f = savedFilm(id);
+  if (!f) return;
+  const m = document.getElementById('film-modal'), body = document.getElementById('film-body');
+  const date = regionPrimaryDate(f);
+  filmOpen = id;
+  filmFrom = document.activeElement;
+  document.getElementById('film-title').textContent = dispTitle(f);
+  document.getElementById('film-orig').textContent = origTitle(f);
+  document.getElementById('film-kicker').textContent = date ? t('inCinemas', new Date(date + 'T12:00:00').toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' })) : t('noDate');
+  body.innerHTML = `<p class="fd-text">${t('loading')}</p>`;
+  m.classList.add('open'); m.setAttribute('aria-hidden', 'false');
+  m.querySelector('.fd-sheet').scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+  document.getElementById('film-x').focus({ preventScroll: true });
+  let html;
+  try {
+    const [details, cinemas] = await loadFilmData();
+    html = filmHTML(f, (details.films || {})[id] || {}, cinemas);
+  } catch (e) { console.warn('film details unavailable', e); html = `<p class="fd-text">${t('detailsError')}</p>`; }
+  if (filmOpen === id) body.innerHTML = html;
+}
+function closeFilm() {
+  if (!filmOpen) return;
+  const m = document.getElementById('film-modal');
+  m.classList.remove('open'); m.setAttribute('aria-hidden', 'true');
+  document.getElementById('film-body').innerHTML = '';   // also stops a running trailer
+  document.body.style.overflow = '';
+  filmOpen = null;
+  if (filmFrom && filmFrom.isConnected) filmFrom.focus({ preventScroll: true });
+}
+const fdSec = (title, inner, extra = '') => `<section class="fd-sec"><h4 class="fd-h"><span>${title}</span>${extra}</h4>${inner}</section>`;
+const safeURL = u => /^https?:\/\//.test(u || '') ? escA(esc(u)) : '';
+
+function filmHTML(f, d, cinemas) {
+  const de = lang() === 'de', c = panelCountry(), cName = t('countryName')[c];
+  const text = (de && d.text_de) || d.text || d.text_de;
+  const trailer = (de && d.trailer_de) || d.trailer || d.trailer_de;
+  let h = `<section class="fd-sec"><p class="fd-text">${text ? esc(text) : t('noText')}</p></section>`;
+
+  if (trailer) h += fdSec(t('trailer'),
+    `<button class="fd-video" data-yt="${esc(trailer.yt)}" onclick="playTrailer(this)"${f.backdrop ? ` style="background-image:url('${TMDB_IMG.replace('w342', 'w780')}${esc(f.backdrop)}')"` : ''}><span class="fd-play">▶ ${t('playTrailer')}</span></button>
+     <p class="fd-note">${t('trailerNote')}</p>`,
+    safeURL(trailer.kc) ? `<a href="${safeURL(trailer.kc)}" target="_blank" rel="noopener">KinoCheck</a>` : '');
+
+  h += showtimesHTML(f, cinemas, c, cName);
+
+  const w = (d.watch || {})[c];
+  const pills = list => `<div class="fd-pills">${list.map(x => `<span class="fd-pill">${esc(x)}</span>`).join('')}</div>`;
+  h += fdSec(t('streaming'),
+    w ? (w.stream.length ? `<div class="fd-row"><span>${t('stream')}</span>${pills(w.stream)}</div>` : '') + (w.rent.length ? `<div class="fd-row"><span>${t('rentBuy')}</span>${pills(w.rent)}</div>` : '')
+      : `<p class="fd-text">${t('noStream', cName)}</p>`,
+    w ? `<a href="${safeURL(w.link) || 'https://www.justwatch.com/'}" target="_blank" rel="noopener">JustWatch</a>` : '');
+
+  if (d.cast) h += fdSec(t('cast'), `<ul class="fd-cast">${d.cast.map(([n, role]) => `<li>${esc(n)}${role ? `<span>${esc(role)}</span>` : ''}</li>`).join('')}</ul>`);
+
+  if (d.similar) h += fdSec(t('similar'), `<div class="fd-similar">${d.similar.map(s =>
+    `<a href="https://www.themoviedb.org/movie/${+s.id}" target="_blank" rel="noopener"><img loading="lazy" src="${TMDB_IMG.replace('w342', 'w185')}${esc(s.poster)}" alt="">${esc(s.title)}${s.year ? ` (${esc(s.year)})` : ''}</a>`).join('')}</div>`);
+  return h;
+}
+
+/* Number of showings in the visitor's country; for Austria also Vienna's times, today and tomorrow */
+function showtimesHTML(f, data, c, cName) {
+  if (!data || Date.now() - Date.parse(data.generated_at) > 2 * 864e5) return '';   // an old file says nothing about now
+  const n = ((data.counts || {})[c] || {})[f.id] || 0;
+  let h = n ? `<p class="fd-text">${t('showings', n, cName)}</p>` : '';
+  if (c === 'AT' && data.vienna) {
+    let partial = false, any = false;
+    Object.keys(data.vienna.days).sort().forEach(day => {
+      const { complete, shows } = data.vienna.days[day];
+      const byCinema = {};
+      shows.filter(s => s[0] === f.id && Date.parse(s[2]) > Date.now())
+        .sort((a, b) => a[2].localeCompare(b[2]))
+        .forEach(s => (byCinema[s[1]] = byCinema[s[1]] || []).push(s));
+      const rows = Object.keys(byCinema).map(cid => ({ cinema: data.vienna.cinemas[cid], shows: byCinema[cid] }))
+        .filter(r => r.cinema).sort((a, b) => a.cinema.name.localeCompare(b.cinema.name, loc()));
+      if (!rows.length) return;
+      any = true;
+      if (!complete) partial = true;
+      h += `<p class="fd-day">${t('showtimesIn', new Date(day + 'T12:00:00').toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' }))}</p>` +
+        rows.map(({ cinema, shows }) => {
+          const link = safeURL(cinema.link);
+          return `<div class="fd-cinema">${link ? `<a href="${link}" target="_blank" rel="noopener">${esc(cinema.name)}</a>` : `<span>${esc(cinema.name)}</span>`}
+            <div class="fd-pills">${shows.map(([, , at, tag, url]) => {
+              const inner = esc(at.slice(11, 16)) + (tag ? `<i>${esc(tag)}</i>` : ''), u = safeURL(url);   // the time as the cinema prints it
+              return u ? `<a class="fd-pill fd-time" href="${u}" target="_blank" rel="noopener">${inner}</a>` : `<span class="fd-pill fd-time">${inner}</span>`;
+            }).join('')}</div></div>`;
+        }).join('');
+    });
+    if (any) h += `<p class="fd-note">${partial ? t('showtimesPart') + ' ' : ''}${t('showtimesNote')}</p>`;
+  }
+  return h ? fdSec(t('inCinemaNow'), h, '<a href="https://showtimes-api.com/" target="_blank" rel="noopener">Showtimes API</a>') : '';
+}
+
+/* YouTube is only contacted after this click */
+function playTrailer(btn) {
+  const box = document.createElement('div');
+  box.className = 'fd-video';
+  box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(btn.dataset.yt)}?autoplay=1&rel=0" title="${t('trailer')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  btn.replaceWith(box);
+}
+
+/* ═══════════════════════════════════════════════
    ADD TO CALENDAR — all-day event on the active region's release date
 ═══════════════════════════════════════════════ */
 /* assets/calendar-*.svg drawn inline so it takes the button's text colour (incl. hover) */
@@ -2382,7 +2569,8 @@ async function init() {
   document.addEventListener('click', e => {
     if (!e.target.closest('.hdr-menu')) closeMenus();
   });
-  window.addEventListener('hashchange', route);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFilm(); });
+  window.addEventListener('hashchange', () => { closeFilm(); route(); });
   route();
 }
 init();
